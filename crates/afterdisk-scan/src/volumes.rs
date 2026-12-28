@@ -157,6 +157,20 @@ impl MountPolicy {
     }
 }
 
+/// Whether another filesystem (or a bind mount) starts at this path.
+pub fn is_mount_point(path: &Path) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let text = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+        parse_mountinfo(&text).iter().any(|m| Path::new(&m.point) == path)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let parent = path.parent().and_then(|p| crate::os::device_of(p).ok());
+        parent.is_some() && crate::os::device_of(path).ok() != parent
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn is_storage(m: &Mount) -> bool {
     m.source.starts_with('/') && !m.source.starts_with("/dev/loop") && m.fs != "squashfs"

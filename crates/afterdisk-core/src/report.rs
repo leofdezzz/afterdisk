@@ -151,11 +151,13 @@ fn markdown(r: &Report) -> String {
     o
 }
 
-fn esc(s: &str) -> String {
+/// Escapes text for HTML.
+pub fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-const CSS: &str = "\
+/// Shared look of all reports.
+pub const CSS: &str = "\
 :root{color-scheme:light dark;--bg:#f4f5f3;--ink:#1b1f1d;--dim:#626a66;--line:#d5d9d6;--up:#c2410c;--down:#0e7490}\
 @media(prefers-color-scheme:dark){:root{--bg:#141716;--ink:#e6e9e7;--dim:#97a09b;--line:#2c312f;--up:#f0834a;--down:#4cb3cc}}\
 body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;max-width:920px;margin:0 auto;padding:48px 24px}\

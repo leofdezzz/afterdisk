@@ -1,0 +1,15 @@
+[package]
+name = "afterdisk-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Snapshot of services, start-up entries, packages and settings, for Afterdisk."
+
+[dependencies]
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry"] }
+
+[dev-dependencies]
+tempfile.workspace = true

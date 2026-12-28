@@ -341,13 +341,14 @@ fn assemble(root: Node, mut blocks: Vec<Option<Block>>) -> Tree {
     tree
 }
 
-struct Excludes {
+/// Names and paths the user asked to skip.
+pub struct Excludes {
     names: Vec<Vec<u8>>,
     paths: Vec<String>,
 }
 
 impl Excludes {
-    fn new(patterns: &[String]) -> Self {
+    pub fn new(patterns: &[String]) -> Self {
         let (paths, names): (Vec<_>, Vec<_>) = patterns
             .iter()
             .map(|p| p.trim())
@@ -362,7 +363,7 @@ impl Excludes {
         }
     }
 
-    fn matches(&self, parent: &Path, name: &std::ffi::OsStr) -> bool {
+    pub fn matches(&self, parent: &Path, name: &std::ffi::OsStr) -> bool {
         if self.names.iter().any(|p| wildcard(p, name.as_encoded_bytes())) {
             return true;
         }

@@ -1,0 +1,20 @@
+[package]
+name = "afterdisk-watch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Live filesystem activity for Afterdisk."
+
+[dependencies]
+afterdisk-scan.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+notify = "9"
+
+[dev-dependencies]
+tempfile.workspace = true
