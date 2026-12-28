@@ -2,6 +2,9 @@
 
 **See what changed on your computer.**
 
+[![CI](https://github.com/leofdezzz/afterdisk/actions/workflows/ci.yml/badge.svg)](https://github.com/leofdezzz/afterdisk/actions/workflows/ci.yml)
+[![Licence: MPL-2.0](https://img.shields.io/badge/licence-MPL--2.0-1a1e1c)](LICENSE)
+
 Disk analysers show what is big. Afterdisk shows what *became* big, when, and where:
 drag the timeline and watch your disk change shape.
 
@@ -49,6 +52,7 @@ Measured on a Ryzen 5 5600 with btrfs on SSD and a warm cache
 There are no published packages yet. [Build it](docs/BUILDING.md) in a few minutes:
 
 ```sh
+git clone https://github.com/leofdezzz/afterdisk && cd afterdisk
 cargo build --release -p afterdisk-cli             # command line
 cd apps/desktop && pnpm install && pnpm tauri build  # desktop app and installers
 ```

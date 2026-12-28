@@ -7,6 +7,7 @@ default-members = ["crates/afterdisk-scan", "crates/afterdisk-core", "crates/aft
 version = "0.1.0"
 edition = "2024"
 license = "MPL-2.0"
+repository = "https://github.com/leofdezzz/afterdisk"
 
 [workspace.dependencies]
 afterdisk-scan = { path = "crates/afterdisk-scan" }
