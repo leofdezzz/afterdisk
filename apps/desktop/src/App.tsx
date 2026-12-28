@@ -153,11 +153,15 @@ export function App() {
     const speed = Math.max(last / 10, 0.8);
     let raf = 0;
     let began = 0;
+    let told = 0;
+    setSettled(Math.floor(start));
     const step = (now: number) => {
       began ||= now;
       const f = start + ((now - began) / 1000) * speed;
       if (f >= last) return settle(last);
       setFrame(f);
+      // The story follows along, at a pace that can be read.
+      if (now - told > 900) { told = now; setSettled(Math.floor(f)); }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

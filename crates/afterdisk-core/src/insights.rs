@@ -131,7 +131,7 @@ fn forecast(snaps: &[Snapshot]) -> Option<Insight> {
     (mid > 0.0 && days <= 365.0).then(|| Insight::Forecast {
         days,
         soonest: free as f64 / high,
-        latest: (low > 0.0).then(|| free as f64 / low),
+        latest: (low > 0.0).then_some(free as f64 / low),
         per_day: mid,
         free,
         captures: points.len(),
