@@ -13,5 +13,8 @@ First version.
 - Local insights: forecast, unusual growth, recreatable data, dormant projects.
 - 70+ rules for well-known folders, extensible without code.
 - Reports in HTML, Markdown and JSON, with optional anonymization.
+- Live activity: follow a folder, see which program has a file open, alerts for unusual
+  growth or mass deletion.
+- GhostTrace: what an installation changes, and what is left after uninstalling.
 - Command line interface with JSON output.
 - English and Spanish.

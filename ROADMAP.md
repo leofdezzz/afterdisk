@@ -21,16 +21,20 @@ Before the release:
 - Detect files moved into newly created folders
 - Colour the map by file type
 
-## 0.3: GhostTrace
+## 0.3: live activity and GhostTrace
 
-Observe an installation from start to finish: files, services, start-up entries,
-environment variables and, on Windows, the registry; then check what an uninstall
-leaves behind. A separate crate on top of `afterdisk-core`.
+Done and tested on Linux: following a folder live, recovery from lost notifications,
+alerts, and trace sessions with report and leftovers check, in the CLI and the app.
+
+- [ ] Run both on Windows and macOS. The registry reader has only been type-checked
+- [ ] Verified attribution. Today a process is named when it is *seen* holding a file open,
+      which misses quick writes and other users' processes. Proof needs fanotify or ETW,
+      with elevation, as an explicit option
+- [ ] Try real installers: distribution packages, Flatpak, AppImage, MSI
+- [ ] List the files of packages installed during a session
 
 ## Later
 
-- Live activity (inotify, ReadDirectoryChangesW, FSEvents), clearly separating what was
-  observed from what is merely correlated; process attribution where the system allows it
 - Optional elevated accelerators: MFT and USN journal
 - Interactive terminal interface
 - Exporting a film as video or an interactive page

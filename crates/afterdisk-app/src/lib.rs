@@ -198,7 +198,10 @@ fn describe(w: &Want, a: &Alert, language: &str) -> (String, String) {
             .is_some_and(|l| l.starts_with("es")),
         l => l == "es",
     };
-    let place = Path::new(&w.path).join(&a.path).display().to_string();
+    let place = match a.path.as_str() {
+        "" => w.path.clone(),
+        p => Path::new(&w.path).join(p).display().to_string(),
+    };
     let (title, text) = match (a.kind, spanish) {
         (AlertKind::Growth, false) => {
             ("Storage is filling up fast", format!("{} in the last minute", bytes(a.amount)))

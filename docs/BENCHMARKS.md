@@ -52,6 +52,20 @@ million files takes seconds the first time. See the roadmap for 0.2.
 cargo run --release -p afterdisk-core --example bench -- 1000000 8
 ```
 
+## Live activity
+
+`afterdisk watch /`, about 400,000 entries, with a browser and other programs running:
+
+| | |
+|---|---:|
+| Start following (two scans and one watch per folder) | 0.6 s |
+| CPU over 30 s | 0.3 % of one core |
+| Resident memory | 161 MB |
+| 100,000 files created in 1.5 s | all counted, 5 events, no rescan needed |
+
+`afterdisk trace run` over the whole system, around a command that created 900 files,
+took 2.5 s in total including the command. The session occupies 3.3 MB.
+
 ## Desktop
 
 | | |

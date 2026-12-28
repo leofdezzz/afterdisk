@@ -3,13 +3,17 @@
 ```
 crates/afterdisk-scan   filesystem -> Tree          no C dependencies, no database
 crates/afterdisk-core   history, diff, film, rules, insights, reports, demo data
+crates/afterdisk-watch  live activity: hints from the system, checked against the disk
+crates/afterdisk-probe  services, start-up entries, packages, environment, registry
+crates/afterdisk-trace  GhostTrace sessions, on top of the three above
 crates/afterdisk-cli    `afterdisk`
 crates/afterdisk-app    the operations a graphical interface needs, as call(name, json)
 apps/desktop            Tauri shell (src-tauri) and React interface (src)
 rules/                  descriptions of well-known folders
 ```
 
-Dependencies point one way: app and cli -> core -> scan. The engine never knows
+Dependencies point one way: app and cli -> trace -> core, watch, probe;
+core and watch -> scan. The engine never knows
 which interface is running.
 
 ## The tree
@@ -77,6 +81,47 @@ added bytes are solid warm, freed bytes are hatched cool. **Coloured area is byt
 so there is no colour scale to interpret. For the same reason, colour is not used for
 anything else in the interface.
 
+## Live activity
+
+Notifications are hints, never facts. A hint says "look at this path"; the monitor then
+compares the path with what it knew and derives the event from the difference. Missing,
+repeated or reordered notifications can delay an event but not invent one, and the running
+total always equals what a scan would find. A test performs 4,000 random operations and
+requires exactly that.
+
+- **Linux** uses inotify directly: one watch per folder. New folders are watched first and
+  listed second, so nothing falls in between.
+- **Windows and macOS** use ReadDirectoryChangesW and FSEvents through `notify`.
+- When the system reports lost notifications, everything is rescanned and the events
+  found are marked `recovered`. When watching is impossible, for example because the
+  inotify limit is reached, the folder is scanned every ten seconds and the interface says so.
+- Changes are gathered for 250 ms. More than eight of a kind in one folder become one event.
+
+What is known about *who* made a change has three levels, never mixed:
+
+| Level | Meaning |
+|---|---|
+| Observed | it changed; nothing else is known |
+| Correlated | a process was seen with the file open for writing at that moment (`/proc`, Linux only) |
+| Verified | the kernel said who wrote it. **Not implemented**; needs elevation |
+
+## GhostTrace
+
+The list of changes is the difference between two complete scans, so it does not depend on
+notifications. Live events add order, short-lived files and correlated processes.
+
+A session is a folder under `traces/` in the data folder. The state before is written at the start, and
+a lock says whether someone is recording. A session without a lock was interrupted and
+can be finished later, without live information.
+
+A change goes to "probably unrelated" only in the home folder or `/var` (and their
+equivalents), and only if a process older than the session had the file open, or if the
+file or its folder had changed in the ten minutes before. A new folder is never put
+there for being in a busy place. The reason is always shown.
+
+The leftovers check counts only what the session created. Files added to those folders
+later are not counted, because they may be the user's.
+
 ## Insights
 
 All insights are arithmetic over the history (`insights.rs`) and keep the numbers
@@ -106,4 +151,6 @@ The bridge is an example target and is never part of a release.
 | Canvas 2D instead of WebGL | 700 items hold 60 FPS in Chrome; far less code |
 | No chart library | Two bespoke graphics; a library would be larger than both |
 | MPL-2.0 | Changes to our files stay open, while extensions and stores remain possible. Compatible with all dependencies' permissive licences |
+| inotify directly on Linux, `notify` elsewhere | `notify` hides when a new folder starts being watched, which matters to avoid losing its first files |
+| Trace sessions as files, not tables | They are large, independent and deleted whole; the history schema stays as it is |
 | Full scans, no partial updates | Directory times cannot reveal files that grew in place |

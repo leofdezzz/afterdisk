@@ -103,7 +103,7 @@ fn notes(r: &TraceReport) -> Vec<String> {
         "Changes are the difference between two scans. They happened during the session; \
          that alone does not prove who made them."
             .to_owned(),
-        "Sizes are space allocated on disk. File contents were not read.".into(),
+        "Sizes are space allocated on disk. The listed files were not opened.".into(),
     ];
     if !r.live {
         n.push("Not followed live: no chronology, short-lived files or processes.".into());
