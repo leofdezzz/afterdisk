@@ -1,8 +1,10 @@
-# Builds installers for a version tag and attaches them to a *draft* release.
+# Builds installers. For a version tag they go to a *draft* release; started by hand,
+# they are only kept as artifacts, to rehearse a release.
 name: Release
 on:
   push: { tags: ["v*"] }
-permissions: { contents: write }
+  workflow_dispatch:
+permissions: { contents: read }
 
 jobs:
   bundle:
@@ -10,13 +12,14 @@ jobs:
       fail-fast: false
       matrix: { os: [ubuntu-22.04, windows-latest, macos-latest] }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev rpm
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev rpm xvfb
       - uses: pnpm/action-setup@v4
         with: { version: 12.31.0 }
       - uses: actions/setup-node@v4
@@ -25,18 +28,46 @@ jobs:
       - run: pnpm install --frozen-lockfile && pnpm tauri build
         working-directory: apps/desktop
       - run: cargo build --locked --release -p afterdisk-cli
+      - name: The desktop app opens and stays open
+        shell: bash
+        env: { AFTERDISK_DATA: "${{ runner.temp }}/smoke" }
+        run: |
+          app=target/release/afterdisk-desktop
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$app" & else "$app" & fi
+          pid=$!
+          sleep 15
+          kill -0 $pid
+          test -f "$AFTERDISK_DATA/history.db"
+          kill $pid || true
       - name: Collect
         shell: bash
         run: |
           mkdir out
           find target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
           for f in target/release/afterdisk target/release/afterdisk.exe; do
-            [ -f "$f" ] && cp "$f" "out/$(basename "$f" .exe)-cli-${{ runner.os }}-${{ runner.arch }}$([[ $f == *.exe ]] && echo .exe)"
+            if [ -f "$f" ]; then
+              ext=""; [[ $f == *.exe ]] && ext=.exe
+              cp "$f" "out/afterdisk-cli-$RUNNER_OS-$RUNNER_ARCH$ext"
+              break
+            fi
           done
-          cd out && (sha256sum * || shasum -a 256 *) > "SHA256SUMS-${{ runner.os }}"
-      - run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md" || true
-        shell: bash
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - run: gh release upload "$GITHUB_REF_NAME" out/* --clobber
-        shell: bash
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: "installers-${{ runner.os }}", path: out, if-no-files-found: error, retention-days: 7 }
+
+  # One job, so that there is one draft. Runs even if a platform had no machine
+  # available; the draft then lacks it, and a person decides what to publish.
+  draft:
+    needs: bundle
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: |
+          cd out
+          sha256sum * > ../SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Afterdisk ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md" * ../SHA256SUMS
         env: { GH_TOKEN: "${{ github.token }}" }
