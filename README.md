@@ -5,13 +5,17 @@
 [![CI](https://github.com/leofdezzz/afterdisk/actions/workflows/ci.yml/badge.svg)](https://github.com/leofdezzz/afterdisk/actions/workflows/ci.yml)
 [![Licence: MPL-2.0](https://img.shields.io/badge/licence-MPL--2.0-1a1e1c)](LICENSE)
 
-Disk analysers show what is big. Afterdisk shows what *became* big, when, and where:
-drag the timeline and watch your disk change shape.
+**Your disk filled up. With what?** Disk analysers show what is big. Afterdisk shows what
+*became* big, when, and where.
+
+![One click on Change: the grey map of a sample disk lights up in orange where it grew](docs/media/launch.webp)
+
+Orange is space added since the moment you compare with. Hatching is space freed. The
+coloured area *is* the bytes, so there is nothing to decode.
+
+Then press play, or drag the timeline, and watch your disk change shape:
 
 ![Two months of a sample disk played back on the map](docs/media/demo.gif)
-
-Solid colour is space added since the moment you compare with. Hatching is space
-freed. The coloured area *is* the bytes, so there is nothing to decode.
 
 > **Status: 0.1, not released yet.** Built and used on Linux. On Windows the engine and the
 > command line pass their automated tests, but the desktop app has not been opened there yet.
