@@ -395,6 +395,8 @@ impl Store {
         let id = tx.last_insert_rowid();
         tx.execute("INSERT INTO payload VALUES (?1, ?2)", params![id, data])?;
         tx.commit()?;
+        // Keep the write-ahead log from holding a second copy of the capture.
+        let _ = db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
         drop(db);
         self.snapshot(id)
     }

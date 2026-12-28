@@ -172,6 +172,8 @@ pub fn volumes() -> Vec<Volume> {
     mounts
         .into_iter()
         .filter(|m| seen.insert(m.source.clone()))
+        // Boot partitions are storage, but not places anyone wants to explore.
+        .filter(|m| !["/boot", "/efi"].iter().any(|p| is_below(&m.point, p)))
         .filter_map(|m| {
             let (total, free) = space_of(Path::new(&m.point))?;
             let label = match m.point.rsplit('/').next() {

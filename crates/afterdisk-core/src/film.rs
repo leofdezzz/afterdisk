@@ -8,6 +8,7 @@ use afterdisk_scan::{NodeId, Tree, flags};
 use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct FilmNode {
@@ -65,45 +66,68 @@ fn measure(tree: &Tree, id: Option<NodeId>, into: &mut Union) {
     }
 }
 
-/// Decoded trees kept in memory at once; beyond this, captures are re-read.
-const MAX_ENTRIES_IN_MEMORY: u64 = 8_000_000;
+/// Entries decoded in memory at once; larger histories are read in batches.
+const BATCH_ENTRIES: u64 = 4_000_000;
 
-fn each_tree(store: &Store, snaps: &[Snapshot], mut f: impl FnMut(&Tree)) -> Result<()> {
-    snaps.iter().try_for_each(|s| store.tree(s.id).map(|t| f(&t)))
+/// Decodes captures in parallel batches and hands them over in order.
+struct Reel<'a> {
+    store: &'a Store,
+    batches: Vec<&'a [Snapshot]>,
+    /// Kept when everything fits, so a second pass is free.
+    kept: Option<Vec<Arc<Tree>>>,
+}
+
+impl<'a> Reel<'a> {
+    fn new(store: &'a Store, snaps: &'a [Snapshot]) -> Self {
+        let largest = snaps.iter().map(|s| s.entries).max().unwrap_or(1).max(1);
+        let per_batch = (BATCH_ENTRIES / largest).clamp(1, 64) as usize;
+        Self { store, batches: snaps.chunks(per_batch).collect(), kept: None }
+    }
+
+    fn each(&mut self, mut f: impl FnMut(&Tree)) -> Result<()> {
+        if let Some(trees) = &self.kept {
+            trees.iter().for_each(|t| f(t));
+            return Ok(());
+        }
+        for batch in &self.batches {
+            let trees: Vec<_> =
+                batch.par_iter().map(|s| self.store.tree(s.id)).collect::<Result<_>>()?;
+            trees.iter().for_each(|t| f(t));
+            if self.batches.len() == 1 {
+                self.kept = Some(trees);
+                break;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn prune(u: &mut Union, threshold: i64) {
+    u.children.retain(|_, c| c.sizes.iter().any(|&s| s >= threshold));
+    u.children.values_mut().for_each(|c| prune(c, threshold));
 }
 
 /// Builds a film of `rel` over the given captures (oldest first), keeping
 /// whatever reached `1/detail` of the folder's largest size.
 pub fn film(store: &Store, snaps: &[Snapshot], rel: &str, detail: u64) -> Result<Film> {
-    let trees: Option<Vec<_>> = (snaps.iter().map(|s| s.entries).sum::<u64>()
-        <= MAX_ENTRIES_IN_MEMORY)
-        .then(|| snaps.par_iter().map(|s| store.tree(s.id)).collect::<Result<_>>())
-        .transpose()?;
-    let each = |f: &mut dyn FnMut(&Tree)| match &trees {
-        Some(t) => {
-            t.iter().for_each(|t| f(t));
-            Ok(())
-        }
-        None => each_tree(store, snaps, f),
-    };
-
+    let detail = detail.max(1);
+    let mut reel = Reel::new(store, snaps);
+    let mut root = Union::default();
     let mut peak = None;
-    if rel.split('/').all(str::is_empty) {
-        peak = snaps.iter().map(|s| s.alloc).max();
-    } else {
-        each(&mut |t| peak = peak.max(t.find(rel).map(|id| t.node(id).alloc)))?;
-    }
+    // The overall peak is unknown until the end, so select against the running
+    // one (a superset) and prune afterwards.
+    reel.each(|t| {
+        if let Some(id) = t.find(rel) {
+            peak = peak.max(Some(t.node(id).alloc));
+            select(t, id, (peak.unwrap_or(0) / detail).max(1), &mut root);
+        }
+    })?;
     let Some(peak) = peak else {
         return Err(Error::NotFound(format!("{rel} is not in any capture")));
     };
-    let threshold = (peak / detail.max(1)).max(1);
-    let mut root = Union::default();
-    each(&mut |t| {
-        if let Some(id) = t.find(rel) {
-            select(t, id, threshold, &mut root);
-        }
-    })?;
-    each(&mut |t| measure(t, t.find(rel), &mut root))?;
+    let threshold = (peak / detail).max(1);
+    reel.each(|t| measure(t, t.find(rel), &mut root))?;
+    prune(&mut root, threshold as i64);
 
     let mut out = Film {
         path: rel.trim_matches('/').to_owned(),

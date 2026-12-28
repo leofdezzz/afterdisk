@@ -1,0 +1,13 @@
+name: Recognise an application
+description: Suggest a rule for a folder Afterdisk should know
+labels: [rules]
+body:
+  - type: input
+    attributes: { label: Application }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Where it stores data, description: One path per line, per operating system }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Can it be recreated if deleted?, options: ["Yes", "No", "Not sure"] }
+    validations: { required: true }

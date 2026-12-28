@@ -239,7 +239,7 @@ fn same_directory(a: &Tree, x: NodeId, b: &Tree, y: NodeId) -> bool {
 /// recognises the folder.
 pub fn hotspots(a: &Tree, b: &Tree, rel: &str, rules: &Matcher) -> Vec<Hotspot> {
     const FOCUS: f64 = 0.7;
-    const MAX_BRANCHES: usize = 6;
+    const MAX_BRANCHES: usize = 12;
 
     let (ra, rb) = (a.find(rel), b.find(rel));
     let mut total = 0u64;

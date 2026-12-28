@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
-default-members = ["crates/afterdisk-scan", "crates/afterdisk-core", "crates/afterdisk-cli"]
+members = ["crates/*", "apps/desktop/src-tauri"]
+default-members = ["crates/afterdisk-scan", "crates/afterdisk-core", "crates/afterdisk-cli", "crates/afterdisk-app"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ license = "MPL-2.0"
 [workspace.dependencies]
 afterdisk-scan = { path = "crates/afterdisk-scan" }
 afterdisk-core = { path = "crates/afterdisk-core" }
+afterdisk-app = { path = "crates/afterdisk-app" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

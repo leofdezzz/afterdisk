@@ -1,0 +1,15 @@
+name: Something is wrong
+description: Wrong numbers, crashes, or confusing behaviour
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: And what you expected instead }
+    validations: { required: true }
+  - type: input
+    attributes: { label: System, placeholder: "Arch Linux, btrfs / Windows 11, NTFS" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Version, placeholder: "afterdisk --version" }
+    validations: { required: true }
+  - type: markdown
+    attributes: { value: "If a number looks wrong, the output of `du -s --block-size=1` for the same folder helps a lot. Remove personal names before posting." }
