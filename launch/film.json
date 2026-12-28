@@ -1,0 +1,428 @@
+{
+  "title": "afterdisk",
+  "promise": "See which folders filled your disk, and when.",
+  "fps": 30,
+  "length": {
+    "wide": [
+      20,
+      30
+    ],
+    "vertical": [
+      20,
+      30
+    ]
+  },
+  "music": "bright",
+  "cover": {
+    "scene": "lit",
+    "at": 3
+  },
+  "look": {
+    "ground": "#151817",
+    "ink": "#e9ecea",
+    "accent": "#ee8650",
+    "display": "Schibsted Grotesk",
+    "weight": 650,
+    "tracking": "-0.025em",
+    "fonts": [
+      {
+        "family": "Schibsted Grotesk",
+        "file": "font/schibsted-grotesk-latin-wght-normal.woff2",
+        "weight": "400 900"
+      }
+    ],
+    "vertical": {
+      "safe": [
+        0.12,
+        0.2
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "id": "grey",
+      "duration": 6,
+      "feel": "tense",
+      "shot": {
+        "take": "disk",
+        "from": 16.55,
+        "place": [
+          0.34,
+          0.04,
+          0.64,
+          0.92
+        ],
+        "camera": [
+          {
+            "on": [
+              8,
+              96,
+              400,
+              317
+            ],
+            "fill": 1
+          },
+          {
+            "at": 0.5,
+            "over": 3.2,
+            "on": [
+              6,
+              56,
+              644,
+              510
+            ],
+            "fill": 1
+          }
+        ],
+        "vertical": {
+          "place": [
+            0.03,
+            0.26,
+            0.94,
+            0.42
+          ]
+        }
+      },
+      "text": [
+        {
+          "text": "Your disk\nfilled up.",
+          "place": "top-left",
+          "size": "l",
+          "voice": true
+        },
+        {
+          "text": "With what?",
+          "at": 2,
+          "place": "bottom-left",
+          "size": "l",
+          "color": "#9ba4a0",
+          "voice": true,
+          "vertical": {
+            "place": "bottom-left"
+          }
+        },
+        {
+          "text": "Sample data",
+          "id": "grey-sample",
+          "at": 0,
+          "size": "s",
+          "motion": "cut",
+          "color": "#9ba4a0",
+          "place": "left",
+          "voice": "label",
+          "vertical": {
+            "place": "bottom-right"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lit",
+      "duration": 4,
+      "feel": "full",
+      "shot": {
+        "take": "disk",
+        "from": 22.58,
+        "place": [
+          0.34,
+          0.04,
+          0.64,
+          0.92
+        ],
+        "camera": [
+          {
+            "on": [
+              6,
+              56,
+              644,
+              510
+            ],
+            "fill": 1
+          }
+        ],
+        "vertical": {
+          "place": [
+            0.03,
+            0.26,
+            0.94,
+            0.42
+          ]
+        }
+      },
+      "text": [
+        {
+          "text": "Orange is\nwhat grew.",
+          "at": 0.3,
+          "place": "top-left",
+          "size": "l",
+          "color": "#ee8650",
+          "proof": {
+            "take": "disk",
+            "seen": "the legend under the map says orange is added; the boxes that grew are orange"
+          }
+        },
+        {
+          "text": "Sample data",
+          "id": "lit-sample",
+          "at": 0,
+          "size": "s",
+          "motion": "cut",
+          "color": "#9ba4a0",
+          "place": "left",
+          "voice": "label",
+          "vertical": {
+            "place": "bottom-right"
+          }
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "duration": 8,
+      "feel": "build",
+      "text": [
+        {
+          "text": "Two months.\nPress play.",
+          "place": "top-left",
+          "size": 84,
+          "proof": {
+            "take": "disk",
+            "seen": "the timeline runs from Oct 29 to Dec 28 after the play button is pressed"
+          },
+          "vertical": {
+            "size": 96
+          }
+        },
+        {
+          "text": "Sample data",
+          "id": "play-sample",
+          "at": 0,
+          "size": "s",
+          "motion": "cut",
+          "color": "#9ba4a0",
+          "place": "left",
+          "voice": "label",
+          "vertical": {
+            "place": "bottom-right"
+          }
+        }
+      ],
+      "shots": [
+        {
+          "take": "disk",
+          "from": "playing",
+          "speed": 1.35,
+          "place": [
+            0.335,
+            0.03,
+            0.655,
+            0.73
+          ],
+          "pointer": false,
+          "camera": [
+            {
+              "on": [
+                8,
+                57,
+                780,
+                466
+              ],
+              "fill": 1
+            }
+          ],
+          "vertical": {
+            "place": [
+              0.02,
+              0.385,
+              0.96,
+              0.32
+            ]
+          }
+        },
+        {
+          "take": "disk",
+          "from": "playing",
+          "speed": 1.35,
+          "place": [
+            0.015,
+            0.79,
+            0.97,
+            0.185
+          ],
+          "camera": [
+            {
+              "on": [
+                0,
+                564,
+                1080,
+                116
+              ],
+              "fill": 1
+            }
+          ],
+          "vertical": {
+            "place": [
+              0.02,
+              0.71,
+              0.96,
+              0.06
+            ]
+          }
+        },
+        {
+          "take": "disk",
+          "from": "playing",
+          "speed": 1.35,
+          "place": [
+            0.015,
+            0.58,
+            0.31,
+            0.17
+          ],
+          "pointer": false,
+          "camera": [
+            {
+              "on": [
+                797,
+                60,
+                283,
+                78
+              ],
+              "fill": 1
+            }
+          ],
+          "vertical": {
+            "place": [
+              0,
+              0.25,
+              0.75,
+              0.12
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "duration": 4,
+      "shot": {
+        "take": "disk",
+        "from": "lit + 3",
+        "place": [
+          0.42,
+          0.04,
+          0.56,
+          0.92
+        ],
+        "camera": [
+          {
+            "on": [
+              798,
+              190,
+              282,
+              270
+            ],
+            "fill": 1
+          }
+        ],
+        "vertical": {
+          "place": [
+            0.03,
+            0.27,
+            0.94,
+            0.53
+          ],
+          "camera": [
+            {
+              "on": [
+                798,
+                190,
+                282,
+                270
+              ],
+              "fill": 1
+            }
+          ]
+        }
+      },
+      "text": [
+        {
+          "text": "What did it,\nby name.",
+          "place": "top-left",
+          "size": "l",
+          "proof": {
+            "take": "disk",
+            "match": "Where it happened"
+          }
+        },
+        {
+          "text": "Sample data",
+          "id": "story-sample",
+          "at": 0,
+          "size": "s",
+          "motion": "cut",
+          "color": "#9ba4a0",
+          "place": "left",
+          "voice": "label",
+          "vertical": {
+            "place": "top-right"
+          }
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "duration": 4,
+      "feel": "end",
+      "ground": "#b5521f",
+      "ink": "#ffffff",
+      "enter": {
+        "type": "wipe",
+        "from": "left",
+        "over": 0.5
+      },
+      "text": [
+        {
+          "text": "Afterdisk",
+          "id": "name",
+          "size": "xl",
+          "place": "top-left",
+          "voice": "label"
+        },
+        {
+          "text": "See what changed\non your computer.",
+          "id": "tag",
+          "at": 0.5,
+          "size": "l",
+          "place": "left",
+          "voice": true
+        },
+        {
+          "text": "Open source. 0.1, build it from source.\ngithub.com/leofdezzz/afterdisk",
+          "id": "where",
+          "at": 1,
+          "size": "s",
+          "place": "bottom-left",
+          "voice": "label"
+        }
+      ]
+    }
+  ],
+  "loop": {
+    "scenes": [
+      {
+        "use": "grey",
+        "duration": 2.5
+      },
+      {
+        "use": "lit",
+        "duration": 3
+      },
+      {
+        "use": "grey",
+        "duration": 1,
+        "id": "again"
+      }
+    ]
+  }
+}

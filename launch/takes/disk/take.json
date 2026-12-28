@@ -1,0 +1,101 @@
+{
+  "kind": "page",
+  "source": "captured",
+  "filmed": "2026-12-28T17:52:52.702Z",
+  "revision": {
+    "commit": "792b7437c2a4d740fed7ccf9dae61e70f0b3c963",
+    "dirty": false,
+    "content": "0d1a044e8afefcb2a040c802e39cd5e0080f345692d66993bf72ed7910f04234"
+  },
+  "duration": 28.965,
+  "drawnFrames": 482,
+  "problems": [],
+  "network": "page: this machine only",
+  "opened": "node launch/serve.mjs",
+  "commands": [
+    "node launch/serve.mjs"
+  ],
+  "steps": [
+    {
+      "wait": 0.8
+    },
+    {
+      "hover": "play",
+      "over": 0.6
+    },
+    {
+      "click": "play"
+    },
+    {
+      "mark": "playing"
+    },
+    {
+      "wait": 11
+    },
+    {
+      "mark": "played"
+    },
+    {
+      "wait": 1.5
+    },
+    {
+      "click": "age"
+    },
+    {
+      "move": [
+        330,
+        400
+      ],
+      "over": 0.5
+    },
+    {
+      "move": [
+        330,
+        655
+      ],
+      "over": 0.4
+    },
+    {
+      "mark": "grey"
+    },
+    {
+      "wait": 4
+    },
+    {
+      "hover": "change",
+      "over": 0.9
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "mark": "press"
+    },
+    {
+      "click": "change"
+    },
+    {
+      "mark": "lit"
+    },
+    {
+      "wait": 4
+    },
+    {
+      "hover": "first",
+      "over": 0.8
+    },
+    {
+      "wait": 1.5
+    },
+    {
+      "mark": "end"
+    }
+  ],
+  "approved": "6444eeba0f4a",
+  "tools": {
+    "launch": "0.2.0",
+    "hyperframes": "0.10.79",
+    "node": "v26.13.1"
+  },
+  "secrets": []
+}

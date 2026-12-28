@@ -1,0 +1,68 @@
+{
+  "format": "vertical",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "duration": 26,
+  "takes": "6eb2f0bebc99",
+  "uses": [
+    "disk"
+  ],
+  "pending": [],
+  "notes": [
+    "play: \"disk\" plays at 1.35x",
+    "play: \"disk\" plays at 1.35x",
+    "play: \"disk\" plays at 1.35x",
+    "play: the camera goes 1.4x past the footage's own pixels; it will look soft",
+    "story: the camera goes 1.8x past the footage's own pixels; it will look soft"
+  ],
+  "kept": [],
+  "scenes": [
+    {
+      "id": "grey",
+      "duration": 6,
+      "feel": "tense"
+    },
+    {
+      "id": "lit",
+      "duration": 4,
+      "feel": "full"
+    },
+    {
+      "id": "play",
+      "duration": 8,
+      "feel": "build"
+    },
+    {
+      "id": "story",
+      "duration": 4
+    },
+    {
+      "id": "end",
+      "duration": 4,
+      "feel": "end"
+    }
+  ],
+  "cues": [
+    {
+      "t": 2,
+      "type": "text"
+    },
+    {
+      "t": 23,
+      "type": "text"
+    }
+  ],
+  "files": {
+    "compositions/grey.html": "870a99f3d26bf81901c1b210ccc3bc9b8bd32c09b5ad1869c72cc6e8dda43870",
+    "compositions/lit.html": "b83f42880bba6bbc777deeb0f8d6bbac3068e49215c21a0a76ecf5efdca31d9d",
+    "compositions/play.html": "5522daf07b5dfddc06cf65fae662f3cdb96e47c96245f06a900ec1531dafce1b",
+    "compositions/story.html": "e17a5180d2912acbcc0fc75412a838f7d5258a32d6ad4eb57feb58926b232753",
+    "compositions/end.html": "02fe73028c36376b9dcb768543e35fbd4cb582b23e3b2ef4a6355e7b491a26b5",
+    "index.html": "c3aa77ae58ba680c7f5bfe381985032678d3b4b2764e65f742538dc9fbf3e140",
+    "hyperframes.json": "e246f6b9fce32c6fcb0cff56198e5fe5105b1c2c4e138254732b6eb21ef37c7e",
+    "package.json": "a12fe49fd3750c9ca059e1f5b9061b232648dc6ea7629d8617ec0b675481dda6"
+  }
+}

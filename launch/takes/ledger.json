@@ -1,0 +1,11 @@
+{
+  "disk": {
+    "sealed": "2026-12-28T17:53:33.748Z",
+    "files": {
+      "end.png": "cb5e3067c4b62e54cc7a0b9b41b7f940fc5bf45f067e98e38e7e57aaf6af45d8",
+      "footage.mp4": "74cbcae4b80fa27fc67c84ad8e697be969b67c4440caefee66540ad2fb33438a",
+      "page.json": "c6f1daaeca994a5ab4b0617943b08bf90afc2903a4adf2892aaddb16f1cfcd4c",
+      "take.json": "0786b52c1b6837ba5d520d5d6f8e51586422e4763441a4bb1fc0693906f370b4"
+    }
+  }
+}

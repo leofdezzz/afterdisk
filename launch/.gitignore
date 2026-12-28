@@ -1,0 +1,6 @@
+cut/*/assets/
+cut/*/.hyperframes/
+out/.*
+out/sheet-*
+out/work-*
+takes/_outtakes/

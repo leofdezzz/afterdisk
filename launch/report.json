@@ -1,0 +1,125 @@
+{
+  "title": "afterdisk",
+  "promise": "See which folders filled your disk, and when.",
+  "made": "2026-12-28T17:58:04.226Z",
+  "tools": {
+    "launch": "0.2.0",
+    "hyperframes": "0.10.79"
+  },
+  "takesFingerprint": "6eb2f0bebc99",
+  "verdict": null,
+  "claims": [
+    {
+      "scene": "grey",
+      "text": "Your disk filled up.",
+      "status": "voice"
+    },
+    {
+      "scene": "grey",
+      "text": "With what?",
+      "status": "voice"
+    },
+    {
+      "scene": "grey",
+      "text": "Sample data",
+      "status": "voice"
+    },
+    {
+      "scene": "lit",
+      "text": "Orange is what grew.",
+      "take": "disk",
+      "status": "seen",
+      "evidence": "the legend under the map says orange is added; the boxes that grew are orange"
+    },
+    {
+      "scene": "play",
+      "text": "Two months. Press play.",
+      "take": "disk",
+      "status": "seen",
+      "evidence": "the timeline runs from Oct 29 to Dec 28 after the play button is pressed"
+    },
+    {
+      "scene": "story",
+      "text": "What did it, by name.",
+      "take": "disk",
+      "match": "Where it happened",
+      "status": "proved",
+      "evidence": "Where it happened"
+    },
+    {
+      "scene": "end",
+      "text": "Afterdisk",
+      "status": "voice"
+    },
+    {
+      "scene": "end",
+      "text": "See what changed on your computer.",
+      "status": "voice"
+    },
+    {
+      "scene": "end",
+      "text": "Open source. 0.1, build it from source. github.com/leofdezzz/afterdisk",
+      "status": "voice"
+    }
+  ],
+  "outputs": [
+    {
+      "file": "launch.mp4",
+      "sha256": "50a95312577a45d352b6e362ed86a375ceb4541c792d99c1b3a43fd57df7ca52",
+      "duration": 26,
+      "size": "1920 x 1080"
+    },
+    {
+      "file": "launch-vertical.mp4",
+      "sha256": "25bc64d3e39541bddf19a59db08ead18fe45e471e59601ac7ae5373c2ed835c9",
+      "duration": 26,
+      "size": "1080 x 1920"
+    },
+    {
+      "file": "launch-loop.mp4",
+      "sha256": "2f2a2e2db42438d2a959d1ff0741cec75b63c3f8c8222440f06580d0c824aa52",
+      "duration": 6.5,
+      "size": "1920 x 1080"
+    },
+    {
+      "file": "launch-loop.webp",
+      "sha256": "3e9504c448cae22437868f2de69d2c3e9fb63d72cf65cb7d5584d6f50be000f1"
+    },
+    {
+      "file": "launch-cover.png",
+      "sha256": "d9f6938c9f5240b2f2e9ce53799764781b564954fadfa0713c8f7b1068b75730"
+    },
+    {
+      "file": "launch-vertical-cover.png",
+      "sha256": "43b0daa0edacdff0b8fafeb8333ae0cd22269819ee5e858830473a86acb8f4ce"
+    }
+  ],
+  "music": {
+    "mood": "bright"
+  },
+  "takes": [
+    {
+      "id": "disk",
+      "kind": "page",
+      "source": "captured",
+      "filmed": "2026-12-28T17:52:52.702Z",
+      "revision": {
+        "commit": "792b7437c2a4d740fed7ccf9dae61e70f0b3c963",
+        "dirty": false,
+        "content": "0d1a044e8afefcb2a040c802e39cd5e0080f345692d66993bf72ed7910f04234"
+      },
+      "commands": [
+        "node launch/serve.mjs"
+      ],
+      "opened": "node launch/serve.mjs",
+      "network": "page: this machine only",
+      "duration": 28.965,
+      "files": {
+        "end.png": "cb5e3067c4b62e54cc7a0b9b41b7f940fc5bf45f067e98e38e7e57aaf6af45d8",
+        "footage.mp4": "74cbcae4b80fa27fc67c84ad8e697be969b67c4440caefee66540ad2fb33438a",
+        "page.json": "c6f1daaeca994a5ab4b0617943b08bf90afc2903a4adf2892aaddb16f1cfcd4c",
+        "take.json": "0786b52c1b6837ba5d520d5d6f8e51586422e4763441a4bb1fc0693906f370b4"
+      }
+    }
+  ]
+}

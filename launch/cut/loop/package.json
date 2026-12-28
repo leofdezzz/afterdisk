@@ -1,0 +1,9 @@
+{
+  "name": "launch-cut-loop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "npx --yes hyperframes@0.10.79 preview",
+    "render": "npx --yes hyperframes@0.10.79 render --fps 30 -o out.mp4"
+  }
+}
