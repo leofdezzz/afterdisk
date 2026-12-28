@@ -1,0 +1,255 @@
+# Development ecosystems.
+# Format: docs/RULES.md
+
+[[rule]]
+id = "node-modules"
+name = "node_modules"
+category = "dependencies"
+paths = ["**/node_modules"]
+regenerable = true
+hint = "Reinstall with your package manager"
+
+[[rule]]
+id = "npm-cache"
+name = "npm cache"
+category = "cache"
+paths = ["~/.npm", "~/AppData/Local/npm-cache"]
+regenerable = true
+hint = "npm cache clean --force"
+
+[[rule]]
+id = "pnpm-store"
+name = "pnpm store"
+category = "cache"
+paths = ["~/.local/share/pnpm/store", "~/Library/pnpm/store", "~/AppData/Local/pnpm/store"]
+regenerable = true
+hint = "pnpm store prune"
+
+[[rule]]
+id = "yarn-cache"
+name = "Yarn cache"
+category = "cache"
+paths = ["~/.cache/yarn", "~/Library/Caches/Yarn", "~/AppData/Local/Yarn/Cache"]
+regenerable = true
+hint = "yarn cache clean"
+
+[[rule]]
+id = "bun-cache"
+name = "Bun cache"
+category = "cache"
+paths = ["~/.bun/install/cache"]
+regenerable = true
+
+[[rule]]
+id = "next-build"
+name = "Next.js build"
+category = "build"
+paths = ["**/.next"]
+beside = ["package.json"]
+regenerable = true
+
+[[rule]]
+id = "cargo-target"
+name = "Cargo build output"
+category = "build"
+paths = ["**/target"]
+beside = ["Cargo.toml"]
+regenerable = true
+hint = "cargo clean"
+
+[[rule]]
+id = "cargo-registry"
+name = "Cargo registry"
+category = "cache"
+paths = ["~/.cargo/registry"]
+regenerable = true
+
+[[rule]]
+id = "rustup"
+name = "Rust toolchains"
+category = "toolchains"
+paths = ["~/.rustup"]
+hint = "rustup toolchain list"
+
+[[rule]]
+id = "go-modules"
+name = "Go module cache"
+category = "cache"
+paths = ["~/go/pkg/mod"]
+regenerable = true
+hint = "go clean -modcache"
+
+[[rule]]
+id = "go-build"
+name = "Go build cache"
+category = "cache"
+paths = ["~/.cache/go-build", "~/Library/Caches/go-build", "~/AppData/Local/go-build"]
+regenerable = true
+hint = "go clean -cache"
+
+[[rule]]
+id = "python-venv"
+name = "Python virtual environment"
+category = "dependencies"
+paths = ["**/.venv", "**/venv", "**/env"]
+containing = ["pyvenv.cfg"]
+regenerable = true
+
+[[rule]]
+id = "pip-cache"
+name = "pip cache"
+category = "cache"
+paths = ["~/.cache/pip", "~/Library/Caches/pip", "~/AppData/Local/pip/cache"]
+regenerable = true
+hint = "pip cache purge"
+
+[[rule]]
+id = "uv-cache"
+name = "uv cache"
+category = "cache"
+paths = ["~/.cache/uv", "~/AppData/Local/uv/cache"]
+regenerable = true
+hint = "uv cache prune"
+
+[[rule]]
+id = "conda-packages"
+name = "Conda packages"
+category = "packages"
+paths = ["**/miniconda3/pkgs", "**/anaconda3/pkgs", "**/miniforge3/pkgs"]
+regenerable = true
+hint = "conda clean --all"
+
+[[rule]]
+id = "gradle"
+name = "Gradle caches"
+category = "cache"
+paths = ["~/.gradle/caches"]
+regenerable = true
+
+[[rule]]
+id = "gradle-build"
+name = "Gradle build output"
+category = "build"
+paths = ["**/build"]
+beside = ["build.gradle", "build.gradle.kts"]
+regenerable = true
+hint = "gradle clean"
+
+[[rule]]
+id = "maven"
+name = "Maven repository"
+category = "cache"
+paths = ["~/.m2/repository"]
+regenerable = true
+
+[[rule]]
+id = "nuget"
+name = "NuGet packages"
+category = "cache"
+paths = ["~/.nuget/packages"]
+regenerable = true
+hint = "dotnet nuget locals all --clear"
+
+[[rule]]
+id = "android-sdk"
+name = "Android SDK"
+category = "toolchains"
+paths = ["~/Android/Sdk", "~/Library/Android/sdk", "~/AppData/Local/Android/Sdk"]
+
+[[rule]]
+id = "android-avd"
+name = "Android emulators"
+category = "virtual-machines"
+paths = ["~/.android/avd"]
+
+[[rule]]
+id = "xcode-derived"
+name = "Xcode DerivedData"
+category = "build"
+paths = ["~/Library/Developer/Xcode/DerivedData"]
+regenerable = true
+
+[[rule]]
+id = "ios-simulators"
+name = "iOS simulators"
+category = "virtual-machines"
+paths = ["~/Library/Developer/CoreSimulator"]
+hint = "xcrun simctl delete unavailable"
+
+[[rule]]
+id = "mise"
+name = "mise tools"
+category = "toolchains"
+paths = ["~/.local/share/mise"]
+hint = "mise prune"
+
+[[rule]]
+id = "nvm"
+name = "Node.js versions (nvm)"
+category = "toolchains"
+paths = ["~/.nvm/versions"]
+
+[[rule]]
+id = "ccache"
+name = "ccache"
+category = "cache"
+paths = ["~/.cache/ccache", "~/.ccache"]
+regenerable = true
+hint = "ccache --clear"
+
+[[rule]]
+id = "bazel"
+name = "Bazel output"
+category = "build"
+paths = ["~/.cache/bazel"]
+regenerable = true
+hint = "bazel clean --expunge"
+
+[[rule]]
+id = "playwright"
+name = "Playwright browsers"
+category = "cache"
+paths = ["~/.cache/ms-playwright", "~/Library/Caches/ms-playwright", "~/AppData/Local/ms-playwright"]
+regenerable = true
+
+[[rule]]
+id = "huggingface"
+name = "Hugging Face models"
+category = "models"
+paths = ["~/.cache/huggingface"]
+regenerable = true
+hint = "huggingface-cli delete-cache"
+
+[[rule]]
+id = "ollama"
+name = "Ollama models"
+category = "models"
+paths = ["~/.ollama/models", "/usr/share/ollama", "/var/lib/ollama"]
+hint = "ollama list, then ollama rm"
+
+[[rule]]
+id = "lm-studio"
+name = "LM Studio models"
+category = "models"
+paths = ["~/.lmstudio/models", "~/.cache/lm-studio/models"]
+
+[[rule]]
+id = "docker"
+name = "Docker"
+category = "containers"
+paths = ["/var/lib/docker", "~/.local/share/docker", "~/Library/Containers/com.docker.docker", "~/AppData/Local/Docker"]
+hint = "docker system df, then docker system prune"
+
+[[rule]]
+id = "podman"
+name = "Podman"
+category = "containers"
+paths = ["~/.local/share/containers", "/var/lib/containers"]
+hint = "podman system prune"
+
+[[rule]]
+id = "jetbrains"
+name = "JetBrains IDE caches"
+category = "cache"
+paths = ["~/.cache/JetBrains", "~/Library/Caches/JetBrains", "~/AppData/Local/JetBrains"]
+regenerable = true

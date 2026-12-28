@@ -1,0 +1,145 @@
+# Operating system areas.
+# Format: docs/RULES.md
+
+[[rule]]
+id = "trash"
+name = "Trash"
+category = "trash"
+paths = ["~/.local/share/Trash", "~/.Trash", "C:/$Recycle.Bin", "/$Recycle.Bin"]
+hint = "Empty it from your file manager"
+
+[[rule]]
+id = "systemd-journal"
+name = "systemd journal"
+category = "logs"
+paths = ["/var/log/journal"]
+hint = "journalctl --vacuum-size=500M"
+
+[[rule]]
+id = "system-logs"
+name = "System logs"
+category = "logs"
+paths = ["/var/log", "/Library/Logs", "C:/Windows/Logs"]
+
+[[rule]]
+id = "user-logs"
+name = "Application logs"
+category = "logs"
+paths = ["~/Library/Logs"]
+
+[[rule]]
+id = "coredumps"
+name = "Core dumps"
+category = "logs"
+paths = ["/var/lib/systemd/coredump"]
+regenerable = true
+hint = "Expire on their own, see coredump.conf"
+
+[[rule]]
+id = "pacman-cache"
+name = "pacman cache"
+category = "packages"
+paths = ["/var/cache/pacman/pkg"]
+regenerable = true
+hint = "paccache -r"
+
+[[rule]]
+id = "apt-cache"
+name = "APT cache"
+category = "packages"
+paths = ["/var/cache/apt"]
+regenerable = true
+hint = "sudo apt clean"
+
+[[rule]]
+id = "dnf-cache"
+name = "DNF cache"
+category = "packages"
+paths = ["/var/cache/dnf", "/var/cache/libdnf5"]
+regenerable = true
+hint = "sudo dnf clean all"
+
+[[rule]]
+id = "aur-cache"
+name = "AUR helper cache"
+category = "packages"
+paths = ["~/.cache/yay", "~/.cache/paru"]
+regenerable = true
+hint = "yay -Sc"
+
+[[rule]]
+id = "flatpak"
+name = "Flatpak"
+category = "packages"
+paths = ["/var/lib/flatpak", "~/.local/share/flatpak"]
+hint = "flatpak uninstall --unused"
+
+[[rule]]
+id = "flatpak-data"
+name = "Flatpak app data"
+category = "app-data"
+paths = ["~/.var/app"]
+
+[[rule]]
+id = "snap"
+name = "Snap packages"
+category = "packages"
+paths = ["/var/lib/snapd"]
+
+[[rule]]
+id = "homebrew"
+name = "Homebrew"
+category = "packages"
+paths = ["/opt/homebrew", "/home/linuxbrew/.linuxbrew"]
+hint = "brew cleanup"
+
+[[rule]]
+id = "homebrew-cache"
+name = "Homebrew cache"
+category = "cache"
+paths = ["~/Library/Caches/Homebrew", "~/.cache/Homebrew"]
+regenerable = true
+hint = "brew cleanup"
+
+[[rule]]
+id = "nix"
+name = "Nix store"
+category = "packages"
+paths = ["/nix/store"]
+hint = "nix-collect-garbage"
+
+[[rule]]
+id = "tmp"
+name = "Temporary files"
+category = "temporary"
+paths = ["/tmp", "/var/tmp", "~/AppData/Local/Temp", "C:/Windows/Temp"]
+regenerable = true
+
+[[rule]]
+id = "windows-update"
+name = "Windows Update downloads"
+category = "temporary"
+paths = ["C:/Windows/SoftwareDistribution/Download"]
+regenerable = true
+hint = "Settings > System > Storage"
+
+[[rule]]
+id = "windows-old"
+name = "Previous Windows installation"
+category = "temporary"
+paths = ["C:/Windows.old"]
+hint = "Settings > System > Storage > Temporary files"
+
+[[rule]]
+id = "winsxs"
+name = "Windows component store"
+category = "packages"
+paths = ["C:/Windows/WinSxS"]
+hint = "Never delete by hand; use DISM"
+
+[[rule]]
+id = "windows-installer"
+name = "Windows Installer cache"
+category = "packages"
+paths = ["C:/Windows/Installer"]
+hint = "Never delete by hand"

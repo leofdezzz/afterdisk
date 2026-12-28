@@ -1,0 +1,121 @@
+# Desktop applications.
+# Format: docs/RULES.md
+
+[[rule]]
+id = "steam"
+name = "Steam library"
+category = "games"
+paths = ["**/steamapps"]
+hint = "Manage in Steam > Storage"
+
+[[rule]]
+id = "epic"
+name = "Epic Games"
+category = "games"
+paths = ["/Program Files/Epic Games", "C:/Program Files/Epic Games"]
+
+[[rule]]
+id = "firefox-cache"
+name = "Firefox cache"
+category = "cache"
+paths = ["~/.cache/mozilla", "~/Library/Caches/Firefox", "~/AppData/Local/Mozilla/Firefox/Profiles"]
+regenerable = true
+
+[[rule]]
+id = "firefox-profile"
+name = "Firefox profiles"
+category = "app-data"
+paths = ["~/.mozilla", "~/.config/mozilla", "~/Library/Application Support/Firefox", "~/AppData/Roaming/Mozilla"]
+
+[[rule]]
+id = "chrome-cache"
+name = "Chrome cache"
+category = "cache"
+paths = ["~/.cache/google-chrome", "~/.cache/chromium", "~/Library/Caches/Google/Chrome"]
+regenerable = true
+
+[[rule]]
+id = "chrome-profile"
+name = "Chrome profiles"
+category = "app-data"
+paths = ["~/.config/google-chrome", "~/.config/chromium", "~/Library/Application Support/Google/Chrome", "~/AppData/Local/Google/Chrome/User Data"]
+
+[[rule]]
+id = "edge-profile"
+name = "Edge profiles"
+category = "app-data"
+paths = ["~/.config/microsoft-edge", "~/AppData/Local/Microsoft/Edge/User Data"]
+
+[[rule]]
+id = "brave-profile"
+name = "Brave profiles"
+category = "app-data"
+paths = ["~/.config/BraveSoftware", "~/AppData/Local/BraveSoftware"]
+
+[[rule]]
+id = "spotify"
+name = "Spotify cache"
+category = "cache"
+paths = ["~/.cache/spotify", "~/Library/Caches/com.spotify.client", "~/AppData/Local/Spotify/Storage"]
+regenerable = true
+
+[[rule]]
+id = "discord"
+name = "Discord"
+category = "app-data"
+paths = ["~/.config/discord", "~/Library/Application Support/discord", "~/AppData/Roaming/discord"]
+
+[[rule]]
+id = "slack"
+name = "Slack"
+category = "app-data"
+paths = ["~/.config/Slack", "~/Library/Application Support/Slack", "~/AppData/Roaming/Slack"]
+
+[[rule]]
+id = "vscode"
+name = "VS Code data"
+category = "app-data"
+paths = ["~/.config/Code", "~/Library/Application Support/Code", "~/AppData/Roaming/Code"]
+
+[[rule]]
+id = "vscode-extensions"
+name = "VS Code extensions"
+category = "app-data"
+paths = ["~/.vscode/extensions"]
+
+[[rule]]
+id = "obs"
+name = "OBS recordings"
+category = "media"
+paths = ["~/Videos/OBS"]
+
+[[rule]]
+id = "virtualbox"
+name = "VirtualBox machines"
+category = "virtual-machines"
+paths = ["~/VirtualBox VMs"]
+
+[[rule]]
+id = "libvirt"
+name = "libvirt images"
+category = "virtual-machines"
+paths = ["/var/lib/libvirt/images", "~/.local/share/libvirt/images", "~/.local/share/gnome-boxes/images"]
+
+[[rule]]
+id = "wsl"
+name = "WSL and packaged apps"
+category = "app-data"
+paths = ["~/AppData/Local/Packages"]
+
+[[rule]]
+id = "thumbnails"
+name = "Thumbnail cache"
+category = "cache"
+paths = ["~/.cache/thumbnails"]
+regenerable = true
+
+[[rule]]
+id = "whatsapp"
+name = "WhatsApp"
+category = "app-data"
+paths = ["~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared"]
