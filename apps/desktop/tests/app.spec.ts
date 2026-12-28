@@ -137,6 +137,80 @@ test("playback stays smooth", async ({ page }) => {
   expect(fps.median).toBeGreaterThan(30);
 });
 
+test("live activity: follow, see events, survive a reload, stop", async ({ page }) => {
+  await page.goto("/");
+  const real = (await rpc(page, "overview", {})).locations.find((l: { demo: boolean }) => !l.demo);
+  await page.evaluate((id) => localStorage.setItem("location", String(id)), real.id);
+  await page.reload();
+  await page.getByRole("tab", { name: "Now" }).click();
+  await page.getByRole("button", { name: "Follow live" }).click();
+  await expect(page.getByText("Nothing has changed yet.")).toBeVisible();
+  mkdirSync(join(disk, "downloads"));
+  writeFileSync(join(disk, "downloads/movie.mkv"), Buffer.alloc(6_000_000, 1));
+  await expect(page.locator(".event").first()).toContainText("downloads");
+  rmSync(join(disk, "game/data.pak"));
+  await expect(page.locator(".event", { hasText: "data.pak" })).toContainText("Removed");
+  await shot(page, "live");
+  await page.reload();
+  await page.getByRole("tab", { name: "Now" }).click();
+  await expect(page.locator(".event", { hasText: "data.pak" })).toBeVisible();
+  await page.getByRole("button", { name: "Stop following" }).click();
+  await expect(page.getByText("Live activity is off")).toBeVisible();
+  await expect.poll(async () => (await rpc(page, "watch_state", {})).state).toBeNull();
+});
+
+test("GhostTrace: record, report, leftovers, export, delete", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".top").getByRole("button", { name: "GhostTrace" }).click();
+  await expect(page.getByRole("heading", { name: "What does it leave behind?" })).toBeVisible();
+  await shot(page, "trace-start");
+  await page.getByLabel("What are you about to install or run?").fill("Example Player");
+  await page.getByLabel("Where to look").selectOption(disk);
+  await page.getByRole("button", { name: "Start recording" }).click();
+  await expect(page.getByRole("button", { name: "Finish and show report" })).toBeVisible();
+
+  mkdirSync(join(disk, "player/plugins"), { recursive: true });
+  writeFileSync(join(disk, "player/setup.part"), Buffer.alloc(4_000_000, 1));
+  writeFileSync(join(disk, "player/player.bin"), Buffer.alloc(7_000_000, 1));
+  await expect(page.locator(".event").first()).toContainText("player");
+  await page.waitForTimeout(1500);
+  rmSync(join(disk, "player/setup.part"));
+  writeFileSync(join(disk, "player/plugins/audio.so"), Buffer.alloc(1_000_000, 1));
+  await page.waitForTimeout(800);
+  await shot(page, "trace-recording");
+
+  // Closing the window does not stop the recording.
+  await page.reload();
+  await page.getByRole("button", { name: "Finish and show report" }).click();
+  await expect(page.getByRole("heading", { name: "Example Player" })).toBeVisible();
+  await expect(page.locator(".sheet .figure")).toHaveText(/^\+7\.6\d MiB$/);
+  await expect(page.locator(".sheet")).toContainText("2 created, 0 modified, 0 removed");
+  await expect(page.locator(".chrono rect").first()).toBeAttached();
+  await expect(page.locator("section", { hasText: "Existed only for a while" })).toContainText("setup.part");
+  await shot(page, "trace-report");
+
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByText("is still there")).toBeVisible();
+  rmSync(join(disk, "player"), { recursive: true });
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByText("Nothing that the session created is left.")).toBeVisible();
+
+  const report = join(dir, "trace.html");
+  page.once("dialog", (d) => d.accept(report));
+  await page.getByRole("button", { name: "Export report" }).last().click();
+  await expect(page.getByText("Report saved.")).toBeVisible();
+  const html = readFileSync(report, "utf8");
+  expect(html).toContain("<!doctype html>");
+  expect(html).not.toContain("player");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot(page, "trace-report-dark");
+
+  await page.getByRole("button", { name: "Delete session" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "What does it leave behind?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
 test("settings: Spanish, notes, two-step delete, narrow window", async ({ page }) => {
   const demo = await openSample(page);
   await page.getByRole("button", { name: "Settings" }).click();

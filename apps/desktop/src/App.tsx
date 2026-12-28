@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { call, pickFolder, type Film, type Job, type Location, type Overview, type Snapshot } from "./api.ts";
+import { call, pickFolder, type Film, type Job, type Location, type Overview, type Settings, type Snapshot } from "./api.ts";
 import { DiskMap, type ColorMode } from "./DiskMap.tsx";
 import { bytes, num, setLanguage, signed, t } from "./i18n.ts";
 import { Rail, SelectionBar, TABS, type Tab } from "./Rail.tsx";
 import { ReportDialog, SettingsDialog } from "./Dialogs.tsx";
 import { Timeline } from "./Timeline.tsx";
+import { Trace } from "./Trace.tsx";
 import { sizeAt } from "./treemap.ts";
 
 const DETAIL = 900;
@@ -32,6 +33,7 @@ export function App() {
   const [job, setJob] = useState<Job | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [dialog, setDialog] = useState<"settings" | "report" | null>(null);
+  const [tracing, setTracing] = useState(false);
   const fail = useCallback((e: unknown) => setNotice({ text: message(e), error: true }), []);
 
   const refresh = useCallback(async () => {
@@ -44,6 +46,14 @@ export function App() {
     return o;
   }, []);
   useEffect(() => { refresh().catch(fail); }, [refresh, fail]);
+
+  const patchSettings = useCallback(async (patch: Partial<Settings>) => {
+    const o = await call("overview", {});
+    await call("save_settings", { ...o.settings, ...patch });
+    await refresh();
+  }, [refresh]);
+  // A recording outlives the window that started it: return to it.
+  useEffect(() => { call("trace_status", {}).then((s) => s.stage !== "idle" && setTracing(true), fail); }, [fail]);
 
   const location: Location | null =
     overview?.locations.find((l) => l.id === current) ?? overview?.locations.find((l) => l.captures > 0) ?? null;
@@ -181,6 +191,10 @@ export function App() {
         if (e.key === "Escape") el.blur();
         return;
       }
+      if (tracing) {
+        if (e.key === "Escape") setTracing(false);
+        return;
+      }
       const last = snaps.length - 1;
       const at = Math.round(position.current);
       const actions: Record<string, () => void> = {
@@ -191,7 +205,8 @@ export function App() {
         "/": () => { setTab("changes"); setTimeout(() => document.getElementById("filter")?.focus()); },
         c: () => { if (location && !location.demo && !watching) void capture(location.id); },
         ",": () => setDialog("settings"),
-        "1": () => setTab(TABS[0]), "2": () => setTab(TABS[1]), "3": () => setTab(TABS[2]),
+        "1": () => setTab(TABS[0]), "2": () => setTab(TABS[1]), "3": () => setTab(TABS[2]), "4": () => setTab(TABS[3]),
+        t: () => { setPlaying(false); setTracing(true); },
       };
       if (e.key === " " && !el.matches("button, summary")) actions[" "] = togglePlay;
       const act = actions[e.key];
@@ -199,7 +214,7 @@ export function App() {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [dialog, snaps.length, base, path, location, watching, settle, zoom, capture, togglePlay]);
+  }, [dialog, tracing, snaps.length, base, path, location, watching, settle, zoom, capture, togglePlay]);
 
   const sizes = useMemo(() => film?.nodes[0].sizes ?? [], [film]);
   if (!overview) return notice ? <Notice {...notice} onClose={() => { setNotice(null); refresh().catch(fail); }} /> : null;
@@ -233,15 +248,18 @@ export function App() {
           </nav>
           {location.demo && <span className="sample">{t("sampleLong")}</span>}
           <span className="grow" />
-          <button className="quiet" onClick={() => setDialog("report")} disabled={snaps.length < 2}>{t("report")}</button>
+          <button className="quiet" aria-pressed={tracing} onClick={() => { setPlaying(false); setTracing(!tracing); }}>{t("trace")}</button>
+          <button className="quiet" onClick={() => setDialog("report")} disabled={tracing || snaps.length < 2}>{t("report")}</button>
           <button className="quiet" onClick={() => setDialog("settings")}>{t("settings")}</button>
           {!location.demo && <button className="primary" disabled={watching} onClick={() => void capture(location.id)}>{t("capture")}</button>}
         </header>
       )}
       {watching && job && <Progress job={job} onChanged={() => void poll()} />}
       {notice && <Notice {...notice} onClose={() => setNotice(null)} />}
-      {!location ? (
-        !watching && <Welcome overview={overview} onWatch={(p) => void watch(p)} onSample={() => void sample()} />
+      {tracing ? (
+        <Trace overview={overview} onClose={() => setTracing(false)} onError={fail} />
+      ) : !location ? (
+        !watching && <Welcome overview={overview} onTrace={() => setTracing(true)} onWatch={(p) => void watch(p)} onSample={() => void sample()} />
       ) : ready ? (
         <>
           <main className={loading ? "stage loading" : "stage"}>
@@ -264,7 +282,7 @@ export function App() {
             </div>
             <Rail tab={tab} onTab={setTab} location={location} a={a} b={b} only={snaps.length < 2} path={path}
               now={sizeAt(film, 0, frame)} before={sizeAt(film, 0, base)} selected={selected}
-              onSelect={setSelected} onZoom={zoom} onError={fail} />
+              onSelect={setSelected} onZoom={zoom} onError={fail} settings={overview.settings} onSettings={patchSettings} />
           </main>
           <Timeline snaps={snaps} sizes={sizes} base={base} frame={frame} playing={playing}
             onBase={(i) => setBase(Math.min(i, Math.floor(frame)))} onFrame={(f) => { setPlaying(false); setFrame(f); }} onSettle={settle} onPlay={togglePlay} />
@@ -379,7 +397,7 @@ function Candidates({ overview, onWatch }: { overview: Overview; onWatch(p: stri
   );
 }
 
-function Welcome({ overview, onWatch, onSample }: { overview: Overview; onWatch(p: string | null): void; onSample(): void }) {
+function Welcome({ overview, onWatch, onSample, onTrace }: { overview: Overview; onTrace(): void; onWatch(p: string | null): void; onSample(): void }) {
   return (
     <main className="welcome">
       <div className="hero"><Mark size={280} /></div>
@@ -391,6 +409,7 @@ function Welcome({ overview, onWatch, onSample }: { overview: Overview; onWatch(
         <div className="choices">
           <Candidates overview={overview} onWatch={onWatch} />
           <button onClick={onSample}><span>{t("trySample")}</span></button>
+          <button onClick={onTrace}><span>{t("traceTitle")}</span><span className="dim">{t("trace")}</span></button>
         </div>
       </div>
     </main>

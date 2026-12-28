@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { call, desktop, reveal, type Compare, type Comparison, type Insight, type Kind, type Location, type Row, type Snapshot } from "./api.ts";
+import { call, desktop, reveal, type Compare, type Comparison, type Insight, type Kind, type Location, type Row, type Settings, type Snapshot } from "./api.ts";
 import { bytes, date, fileCount, num, signed, span, t, type Key } from "./i18n.ts";
+import { Live } from "./Live.tsx";
 
-export type Tab = "story" | "changes" | "contents";
-export const TABS: Tab[] = ["story", "changes", "contents"];
+export type Tab = "story" | "changes" | "contents" | "live";
+export const TABS: Tab[] = ["story", "changes", "contents", "live"];
 
 interface Props {
   tab: Tab;
@@ -21,6 +22,8 @@ interface Props {
   onSelect(p: string): void;
   onZoom(p: string): void;
   onError(e: unknown): void;
+  settings: Settings;
+  onSettings(patch: Partial<Settings>): Promise<void>;
 }
 
 const tone = (d: number) => (d > 0 ? "add" : d < 0 ? "free" : "same");
@@ -59,7 +62,8 @@ export function Rail(p: Props) {
         ))}
       </div>
       <div className="panel" id="panel" role="tabpanel" aria-labelledby={`tab-${p.tab}`}>
-        {p.tab === "story" ? <Story {...p} /> : p.tab === "changes" ? <Changes {...p} /> : <Contents {...p} />}
+        {p.tab === "story" ? <Story {...p} /> : p.tab === "changes" ? <Changes {...p} /> : p.tab === "contents" ? <Contents {...p} />
+          : <Live location={p.location} settings={p.settings} onSettings={p.onSettings} onSelect={p.onSelect} onError={p.onError} />}
       </div>
     </aside>
   );

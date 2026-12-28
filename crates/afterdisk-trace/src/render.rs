@@ -61,7 +61,7 @@ fn anonymize(r: &mut TraceReport, rules: &Matcher) {
     let mut hide = |s: &mut String| *s = an.path(s);
     // Session names and commands are free text.
     r.session.name = String::new();
-    r.session.command.clear();
+    r.session.program = None;
     r.session.roots.iter_mut().for_each(&mut hide);
     r.unread_system.iter_mut().for_each(&mut hide);
     for c in &mut r.changes {
@@ -91,7 +91,7 @@ fn anonymize(r: &mut TraceReport, rules: &Matcher) {
 }
 
 fn title(r: &TraceReport) -> String {
-    match (r.session.name.as_str(), r.session.command.first()) {
+    match (r.session.name.as_str(), r.session.program.as_ref()) {
         ("", Some(c)) => format!("What {c} changed"),
         ("", None) => "What changed during the session".into(),
         (n, _) => format!("What {n} changed"),

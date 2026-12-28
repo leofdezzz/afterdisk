@@ -100,3 +100,35 @@ fn watch_prints_events_as_json_lines() {
     let v: serde_json::Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
     assert_eq!((v["kind"].as_str(), v["path"].as_str()), (Some("created"), Some("seen.txt")));
 }
+
+/// The real binary, looking at the real system lists, with a private home folder.
+#[test]
+#[cfg(target_os = "linux")]
+fn traces_system_changes() {
+    let d = tempfile::tempdir().unwrap();
+    let home = d.path().join("home");
+    fs::create_dir_all(home.join(".config/autostart")).unwrap();
+    let script = "mkdir -p ~/.config/environment.d ~/.config/systemd/user && \
+        echo x > ~/.config/autostart/agent.desktop && \
+        echo x > ~/.config/systemd/user/agent.service && \
+        echo 'AGENT_KEY=hunter2' > ~/.config/environment.d/agent.conf";
+    let out = Command::new(env!("CARGO_BIN_EXE_afterdisk"))
+        .args(["--json", "trace", "run", "--root"])
+        .arg(&home)
+        .args(["--", "sh", "-c", script])
+        .env("AFTERDISK_DATA", d.path().join("data"))
+        .env("HOME", &home)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let has = |area: &str, name: &str| {
+        v["system"].as_array().unwrap().iter().any(|c| {
+            c["area"] == area && c["kind"] == "added" && c["name"].as_str().unwrap().contains(name)
+        })
+    };
+    assert!(has("startup", "agent.desktop") && has("service", "agent.service"), "{text}");
+    assert!(has("environment", "AGENT_KEY"));
+    // Neither the variable's value nor the command's arguments are kept.
+    assert!(!text.contains("hunter2"), "{text}");
+}

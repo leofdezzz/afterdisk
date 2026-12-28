@@ -11,6 +11,9 @@ export interface Settings {
   language: "system" | "en" | "es";
   capture_every_hours: number;
   retention: { enabled: boolean; all_days: number; daily_days: number; weekly_days: number };
+  watch: number | null;
+  notify: boolean;
+  alerts: { growth_per_minute: number; removed_in_ten_seconds: number };
 }
 export interface Overview {
   version: string; locations: Location[]; volumes: Volume[]; home: string | null;
@@ -52,6 +55,45 @@ export interface Job {
   progress: { files: number; dirs: number; bytes: number; errors: number; current: string };
   snapshot: Snapshot | null; error: string | null;
 }
+export interface Writer { pid: number; name: string; started: number }
+export interface LiveEvent {
+  time: number; kind: "created" | "modified" | "removed" | "renamed"; path: string; from?: string;
+  dir: boolean; files: number; folded: boolean; delta: number; writer?: Writer; recovered?: boolean;
+}
+export interface LiveState {
+  root: string; since: number; mode: "events" | "polling"; reason: string | null; watched: number;
+  delta: number; created: number; modified: number; removed: number; renamed: number; recoveries: number;
+  recent: LiveEvent[];
+  folders: { path: string; delta: number; churn: number; changes: number; last: number }[];
+  alerts: { time: number; kind: "growth" | "deletions"; path: string; amount: number }[];
+}
+export interface WatchState { location: number | null; starting: boolean; error: string | null; state: LiveState | null }
+export interface TraceSession { id: number; name: string; program: string | null; roots: string[]; started: number; ended: number | null }
+export interface TraceStatus {
+  stage: "idle" | "starting" | "recording" | "finishing";
+  session: TraceSession | null; live: LiveState[]; finished: number | null; error: string | null;
+}
+type Group = "session" | "background";
+export interface TraceChange {
+  path: string; kind: Kind; from?: string; dir: boolean; before: number; after: number; files: number;
+  group: Group; writer?: Writer; rule?: string;
+  reason: "written-by-command" | "writer-started-during" | "writer-running-before" | "active-before" | "observed";
+}
+export interface SystemChange {
+  area: "service" | "enabled-service" | "startup" | "package" | "application" | "scheduled-task" | "environment"
+    | "path-entry" | "shell-startup" | "registry-key";
+  kind: "added" | "removed" | "changed"; name: string; before?: string; after?: string;
+}
+interface Totals { created: number; modified: number; removed: number; moved: number; bytes: number }
+export interface TraceReport {
+  session: TraceSession; totals: Totals; background: Totals; changes: TraceChange[]; total_changes: number;
+  system: SystemChange[]; live: boolean; timeline: (LiveEvent & { group: Group })[]; total_events: number;
+  transient: LiveEvent[]; total_transient: number; recoveries: number; unread: number;
+}
+export interface Residue {
+  checked: number; gone: number; files: number; bytes: number; system: SystemChange[];
+  left: { path: string; dir: boolean; files: number; bytes: number; group: Group }[];
+}
 export interface Compare { location: number; from: number; to: number; path: string }
 
 interface Calls {
@@ -74,6 +116,17 @@ interface Calls {
   annotate: [{ id: number; note: string; pinned: boolean }, null];
   delete_snapshot: [{ id: number }, null];
   save_settings: [Settings, null];
+  watch_state: [Record<string, never>, WatchState];
+  trace_status: [Record<string, never>, TraceStatus];
+  trace_start: [{ name: string; roots: string[] }, null];
+  trace_finish: [Record<string, never>, null];
+  trace_cancel: [Record<string, never>, null];
+  trace_resume: [{ id: number }, null];
+  traces: [Record<string, never>, TraceSession[]];
+  trace: [{ id: number }, TraceReport];
+  trace_residue: [{ id: number }, Residue];
+  trace_delete: [{ id: number }, null];
+  trace_report: [{ id: number; format: string; anonymize: boolean; output: string }, null];
 }
 
 export const desktop = isTauri();

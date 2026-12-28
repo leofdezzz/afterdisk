@@ -16,8 +16,9 @@ const MAX_EVENTS: usize = 200_000;
 pub struct Session {
     pub id: i64,
     pub name: String,
+    /// Only the name: arguments may hold passwords.
     #[serde(default)]
-    pub command: Vec<String>,
+    pub program: Option<String>,
     pub roots: Vec<String>,
     #[serde(default)]
     pub excludes: Vec<String>,
@@ -38,7 +39,7 @@ impl Session {
 #[derive(Clone, Debug, Default)]
 pub struct Options {
     pub name: String,
-    pub command: Vec<String>,
+    pub program: Option<String>,
     /// Folders to compare; empty for the system and the home folder.
     pub roots: Vec<PathBuf>,
     pub excludes: Vec<String>,
@@ -183,7 +184,7 @@ impl Traces {
         let session = Session {
             id,
             name: o.name.clone(),
-            command: o.command.clone(),
+            program: o.program.clone(),
             roots: Vec::new(),
             excludes: o.excludes.clone(),
             started: now(),

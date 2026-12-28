@@ -14,7 +14,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose(): void; 
 }
 
 /** Two-step button for anything that cannot be undone. */
-function Careful({ label, question, onConfirm }: { label: string; question: string; onConfirm(): void }) {
+export function Careful({ label, question, onConfirm }: { label: string; question: string; onConfirm(): void }) {
   const [asking, ask] = useState(false);
   if (!asking) return <button className="quiet danger" onClick={() => ask(true)}>{label}</button>;
   return (
@@ -28,7 +28,7 @@ function Careful({ label, question, onConfirm }: { label: string; question: stri
 
 const SHORTCUTS: [string, Key][] = [
   ["Space", "k_play"], ["← →", "k_step"], ["Shift ← →", "k_base"], ["Backspace", "k_up"],
-  ["/", "k_filter"], ["C", "k_capture"], ["1 2 3", "k_tabs"],
+  ["/", "k_filter"], ["C", "k_capture"], ["1 2 3 4", "k_tabs"], ["T", "k_trace"],
 ];
 
 export function SettingsDialog(p: {
@@ -60,6 +60,16 @@ export function SettingsDialog(p: {
         <label><input type="checkbox" checked={s.retention.enabled} onChange={(e) => save({ retention: { ...s.retention, enabled: e.target.checked } })} /> {t("retention")}</label>
         <p className="dim">{t("retentionHow", { a: s.retention.all_days, b: s.retention.daily_days })}</p>
       </div>
+      <div className="field">
+        <label><input type="checkbox" checked={s.notify} onChange={(e) => save({ notify: e.target.checked })} /> {t("notifyMe")}</label>
+        <p className="dim">{t("notifyHow")}</p>
+      </div>
+      {s.notify && choice("growth", t("growthAlert"), s.alerts.growth_per_minute,
+        [[0, t("never")], ...([0.5, 2, 10].map((g) => [g * 2 ** 30, bytes(g * 2 ** 30)] as [number, string]))],
+        (growth_per_minute) => save({ alerts: { ...s.alerts, growth_per_minute } }))}
+      {s.notify && choice("removed", t("removedAlert"), s.alerts.removed_in_ten_seconds,
+        [[0, t("never")], ...([500, 2000, 10000].map((n) => [n, num(n)] as [number, string]))],
+        (removed_in_ten_seconds) => save({ alerts: { ...s.alerts, removed_in_ten_seconds } }))}
       {p.location && !p.location.demo && (
         <div className="field">
           <label htmlFor="excludes">{t("excludes", { place: p.location.path })}</label>

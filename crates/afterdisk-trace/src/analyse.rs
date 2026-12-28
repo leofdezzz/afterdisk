@@ -242,7 +242,11 @@ pub fn analyse(e: Evidence) -> TraceReport {
     for (root, mut ev) in e.events.iter().cloned() {
         let Some((a, b)) = e.trees.get(root) else { continue };
         let known = |t: &Tree| t.find(&ev.path).is_some();
-        let passing = ev.kind == EventKind::Created && !ev.folded && !known(a) && !known(b);
+        // Inside a new folder only the removal is seen, so either event counts.
+        let passing = matches!(ev.kind, EventKind::Created | EventKind::Removed)
+            && !ev.folded
+            && !known(a)
+            && !known(b);
         // Where the file was before the session decides whether its folder was busy.
         let parent = ev.path.rsplit_once('/').map_or("", |p| p.0);
         let busy = a.find(if ev.folded { &ev.path } else { parent });

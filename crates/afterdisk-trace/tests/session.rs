@@ -53,9 +53,12 @@ fn records_reports_and_finds_residue() {
     let id = rec.session().id;
     assert!(l.traces.delete(id).is_err() && l.traces.report(id).is_err());
     fs::write(l.root.join("opt/setup.tmp"), vec![1; 50_000]).unwrap();
+    fs::create_dir(l.root.join("opt/agent")).unwrap();
+    fs::write(l.root.join("opt/agent/part.tmp"), vec![1; 50_000]).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(600));
     install(&l.root);
     fs::remove_file(l.root.join("opt/setup.tmp")).unwrap();
+    fs::remove_file(l.root.join("opt/agent/part.tmp")).unwrap();
     let r = rec.finish(&Control::default(), &Arc::default()).unwrap();
 
     let agent = find(&r, "/opt/agent");
@@ -65,6 +68,7 @@ fn records_reports_and_finds_residue() {
     assert_eq!((r.totals.created, r.totals.modified), (2, 1));
     assert!(r.live && !r.timeline.is_empty());
     assert!(r.transient.iter().any(|t| t.path.ends_with("opt/setup.tmp")), "{r:#?}");
+    assert_eq!(r.total_transient, 2, "{:#?}", r.transient);
     assert!(!r.changes.iter().any(|c| c.path.contains("afterdisk")), "own files: {r:#?}");
 
     // A stored report reads back the same, and hides names when asked to.

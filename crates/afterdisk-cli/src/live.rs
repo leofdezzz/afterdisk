@@ -179,8 +179,8 @@ pub fn trace(st: &Style, command: TraceCommand, json: bool) -> Result<()> {
         TraceCommand::Run { name, root, exclude, command } => {
             let program = Path::new(&command[0]).file_name().unwrap_or_default().to_string_lossy();
             let options = Options {
-                name: name.unwrap_or_else(|| program.into_owned()),
-                command: command.clone(),
+                name: name.unwrap_or_else(|| program.to_string()),
+                program: Some(program.to_string()),
                 roots: root,
                 excludes: exclude,
             };
