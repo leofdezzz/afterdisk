@@ -3,6 +3,7 @@ name = "afterdisk-desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "See what changed on your computer."
 
 [[bin]]

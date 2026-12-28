@@ -11,7 +11,7 @@ jobs:
   engine:
     strategy:
       fail-fast: false
-      matrix: { os: [ubuntu-24.04, windows-latest, macos-latest] }
+      matrix: { os: [ubuntu-24.04, windows-latest, macos-latest, macos-15-intel] }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,3 +36,6 @@ jobs:
         working-directory: apps/desktop
       - run: pnpm exec playwright install --with-deps chromium && pnpm e2e
         working-directory: apps/desktop
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with: { name: playwright, path: apps/desktop/test-results, retention-days: 7 }

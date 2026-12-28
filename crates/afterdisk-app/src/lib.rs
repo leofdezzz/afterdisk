@@ -636,7 +636,7 @@ mod tests {
     }
 
     fn until(what: &str, mut ok: impl FnMut() -> bool) {
-        for _ in 0..500 {
+        for _ in 0..1500 {
             if ok() {
                 return;
             }

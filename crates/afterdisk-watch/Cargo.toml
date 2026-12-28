@@ -3,6 +3,7 @@ name = "afterdisk-watch"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Live filesystem activity for Afterdisk."
 
 [dependencies]

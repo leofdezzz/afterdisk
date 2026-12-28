@@ -5,8 +5,11 @@ import { bytes, date, num, t, type Key } from "./i18n.ts";
 function Dialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
+  // Close on a click that begins and ends outside, not when a drag or a shifting layout ends there.
+  const outside = useRef(false);
   return (
-    <dialog ref={ref} onClose={onClose} aria-label={title} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} onClose={onClose} aria-label={title} onPointerDown={(e) => { outside.current = e.target === ref.current; }}
+      onClick={(e) => outside.current && e.target === ref.current && onClose()}>
       <header><h1>{title}</h1><button className="quiet" onClick={onClose}>{t("close")}</button></header>
       <div className="body">{children}</div>
     </dialog>

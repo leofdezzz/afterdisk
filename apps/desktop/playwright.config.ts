@@ -11,6 +11,7 @@ export default defineConfig({
   workers: 1,
   timeout: 30_000,
   use: {
+    trace: "retain-on-failure",
     baseURL: "http://localhost:5177",
     channel: process.env.CI ? undefined : "chrome",
     viewport: { width: 1280, height: 820 },

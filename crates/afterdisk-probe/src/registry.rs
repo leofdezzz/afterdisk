@@ -167,7 +167,7 @@ pub fn collect(s: &mut State, salt: u64) {
             }
         }
         if let Some(k) = open(hive, "Software") {
-            walk(s, &k, format!(r"{tag}\Software"), 0);
+            walk(s, &k, format!(r"{tag}\Software"), 8);
         }
     }
     if let Some(k) = open(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services") {
@@ -197,17 +197,55 @@ pub fn collect(s: &mut State, salt: u64) {
     }
 }
 
-/// `Classes` holds hundreds of thousands of keys and is mirrored elsewhere; its
-/// direct children are enough to see new file types and handlers.
-fn walk(s: &mut State, key: &Key, path: String, depth: usize) {
+/// Follows `left` more levels. Two branches are cut short, or this would take many
+/// seconds: `Classes`, with hundreds of thousands of keys, where the direct children
+/// are enough to see new file types; and `Microsoft`, mostly Windows itself, where
+/// three levels include the keys of its services and applications. What matters in
+/// there, such as start-up entries and installed programs, is read separately.
+fn walk(s: &mut State, key: &Key, path: String, left: usize) {
     for (name, time) in key.subkeys() {
+        let left = match name.to_ascii_lowercase().as_str() {
+            "classes" => 1.min(left),
+            "microsoft" => 3.min(left),
+            _ => left,
+        };
         let full = format!(r"{path}\{name}");
         s.put(Area::RegistryKey, full.clone(), time.to_string());
-        if depth < 12
-            && !path.ends_with(r"\Classes")
+        if left > 0
             && let Some(k) = open(key.0, &name)
         {
-            walk(s, &k, full, depth + 1);
+            walk(s, &k, full, left - 1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Kind, compare};
+    use std::process::Command;
+
+    /// Against the real registry, with one key of our own that is removed again.
+    #[test]
+    fn sees_a_new_key_in_reasonable_time() {
+        let take = || {
+            let mut s = State::default();
+            collect(&mut s, 1);
+            s
+        };
+        let start = std::time::Instant::now();
+        let before = take();
+        let took = start.elapsed();
+        assert!(before.items.contains_key(&Area::Service));
+        assert!(before.items.contains_key(&Area::PathEntry));
+        let name = format!("AfterdiskTest{}", std::process::id());
+        let key = format!(r"HKCU\Software\{name}");
+        let reg = |args: &[&str]| Command::new("reg").args(args).output().unwrap().status.success();
+        assert!(reg(&["add", &key, "/v", "x", "/d", "secret-value", "/f"]));
+        let after = take();
+        assert!(reg(&["delete", &key, "/f"]));
+        let new = compare(&before, &after);
+        assert!(new.iter().any(|c| c.kind == Kind::Added && c.name == key), "{new:?}");
+        assert!(took.as_secs() < 8, "{} items in {took:?}", before.len());
     }
 }

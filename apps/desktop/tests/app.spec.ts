@@ -217,6 +217,12 @@ test("settings: Spanish, notes, two-step delete, narrow window", async ({ page }
   await page.getByLabel("Language").selectOption("es");
   await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
   await shot(page, "settings-es");
+  // Selecting text and letting go outside is not a request to close.
+  await page.getByText("Omitir en", { exact: false }).or(page.getByRole("heading", { name: "Ajustes" })).first().hover();
+  await page.mouse.down();
+  await page.mouse.move(5, 400);
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Eliminar esta captura" }).click();
   await page.getByRole("button", { name: "Eliminar", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
