@@ -1,7 +1,7 @@
 use afterdisk_core::diff::ChangeKind;
 use afterdisk_core::report::Format;
 use afterdisk_core::scan::Control;
-use afterdisk_trace::{Group, Options, Reason, TraceReport, Traces, render};
+use afterdisk_trace::{Group, Options, Reason, Totals, TraceReport, Traces, render};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,6 +20,14 @@ fn lab() -> Lab {
     fs::create_dir_all(home.join("app-data")).unwrap();
     fs::create_dir_all(root.join("opt")).unwrap();
     fs::write(root.join("opt/tool.conf"), "a").unwrap();
+    // Untouched for a day, or macOS, with its temporary folders below /private/var,
+    // would take everything here for background activity.
+    #[cfg(unix)]
+    for p in ["opt/tool.conf", "opt", ""] {
+        let day = std::time::Duration::from_secs(86_400);
+        let f = fs::File::open(root.join(p)).unwrap();
+        f.set_modified(std::time::SystemTime::now() - day).unwrap();
+    }
     // The tool's own data is inside the traced folder, as in real life.
     let traces = Traces::open(&home.join("afterdisk"), Some(home.clone()));
     Lab { _dir: dir, root, home, traces }
@@ -36,6 +44,19 @@ fn options(l: &Lab) -> Options {
 
 fn find<'a>(r: &'a TraceReport, end: &str) -> &'a afterdisk_trace::TraceChange {
     r.changes.iter().find(|c| c.path.ends_with(end)).unwrap_or_else(|| panic!("{end}: {r:#?}"))
+}
+
+/// Both groups together. Temporary folders are inside the home folder on Windows and
+/// under /private/var on macOS, where fresh activity counts as background.
+fn all(r: &TraceReport) -> Totals {
+    let (a, b) = (r.totals, r.background);
+    Totals {
+        created: a.created + b.created,
+        modified: a.modified + b.modified,
+        removed: a.removed + b.removed,
+        moved: a.moved + b.moved,
+        bytes: a.bytes + b.bytes,
+    }
 }
 
 fn install(root: &Path) {
@@ -65,7 +86,7 @@ fn records_reports_and_finds_residue() {
     assert_eq!((agent.kind, agent.dir, agent.files), (ChangeKind::Created, true, 2));
     assert_eq!((agent.group, agent.reason), (Group::Session, Reason::Observed));
     assert_eq!(find(&r, "/opt/tool.conf").kind, ChangeKind::Modified);
-    assert_eq!((r.totals.created, r.totals.modified), (2, 1));
+    assert_eq!((all(&r).created, all(&r).modified), (2, 1));
     assert!(r.live && !r.timeline.is_empty());
     assert!(r.transient.iter().any(|t| t.path.ends_with("opt/setup.tmp")), "{r:#?}");
     assert_eq!(r.total_transient, 2, "{:#?}", r.transient);
@@ -104,14 +125,14 @@ fn an_interrupted_session_can_be_finished_later() {
     assert!(s.is_open());
     let r = l.traces.finish(id, &Control::default(), &Arc::default()).unwrap();
     assert!(!r.live);
-    assert_eq!(r.totals.created, 2);
+    assert_eq!(all(&r).created, 2);
     assert!(l.traces.finish(id, &Control::default(), &Arc::default()).is_err());
 
     let s = l.traces.prepare(&options(&l), &Control::default(), &Arc::default()).unwrap();
     assert_eq!(s.id, id + 1);
     fs::remove_dir_all(l.root.join("opt/agent")).unwrap();
     let r = l.traces.finish(s.id, &Control::default(), &Arc::default()).unwrap();
-    assert_eq!(r.totals.removed, 2);
+    assert_eq!(all(&r).removed, 2);
 }
 
 #[test]

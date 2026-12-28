@@ -688,7 +688,9 @@ mod tests {
         s.call("trace_finish", Value::Null).unwrap();
         until("report", || status()["finished"] == 1);
         let r = s.call("trace", json!({"id": 1})).unwrap();
-        assert_eq!(r["totals"]["created"], 1);
+        // Where the system keeps temporary folders decides the group, so look at both.
+        let created = |group: &str| r[group]["created"].as_u64().unwrap();
+        assert_eq!(created("totals") + created("background"), 1);
         assert_eq!(s.call("trace_residue", json!({"id": 1})).unwrap()["files"], 1);
 
         s.call("trace_start", json!({"roots": [disk]})).unwrap();
