@@ -2,17 +2,23 @@
 //! as `call(name, json) -> json`. It has no dependency on a window system, so the
 //! same code runs under Tauri, in tests, and behind the development bridge.
 
+mod live;
+
 use afterdisk_core::capture::{capture, rules_for};
 use afterdisk_core::diff::{Change, ChangeKind, Diff, Hotspot, diff, hotspots};
 use afterdisk_core::film::{self, Film};
 use afterdisk_core::rules::Matcher;
 use afterdisk_core::scan::{Control, Progress, Tree, flags, volumes};
 use afterdisk_core::store::{Location, Retention, Snapshot, Store, home_dir, now};
+use afterdisk_core::text::{bytes, count};
 use afterdisk_core::{Error, Result, demo, insights, report};
+use afterdisk_trace::Traces;
+use afterdisk_watch::{Alert, AlertKind, Thresholds};
+use live::{Ghost, Want, Watch};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -24,6 +30,11 @@ pub struct Settings {
     /// Hours between automatic captures while the app is open; 0 turns them off.
     pub capture_every_hours: u32,
     pub retention: Retention,
+    /// The location to follow live, if any. Off unless asked for.
+    pub watch: Option<i64>,
+    /// Show system notifications for unusual activity.
+    pub notify: bool,
+    pub alerts: Thresholds,
 }
 
 impl Default for Settings {
@@ -33,6 +44,9 @@ impl Default for Settings {
             language: "system".into(),
             capture_every_hours: 24,
             retention: Retention::default(),
+            watch: None,
+            notify: true,
+            alerts: Thresholds::default(),
         }
     }
 }
@@ -53,7 +67,13 @@ pub struct Service {
     job: Arc<Mutex<Option<Job>>>,
     diff: Mutex<Option<(DiffKey, Arc<Diff>)>>,
     films: Mutex<Vec<(FilmKey, Arc<Film>)>>,
+    watch: Watch,
+    ghost: Ghost,
+    notifier: Arc<OnceLock<Notifier>>,
 }
+
+/// Shows a title and a text to the user, outside the window.
+type Notifier = Box<dyn Fn(String, String) + Send + Sync>;
 
 #[derive(Deserialize)]
 struct ById {
@@ -170,9 +190,44 @@ impl Query {
     }
 }
 
+fn describe(w: &Want, a: &Alert, language: &str) -> (String, String) {
+    let spanish = match language {
+        "system" => ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+            .is_some_and(|l| l.starts_with("es")),
+        l => l == "es",
+    };
+    let place = Path::new(&w.path).join(&a.path).display().to_string();
+    let (title, text) = match (a.kind, spanish) {
+        (AlertKind::Growth, false) => {
+            ("Storage is filling up fast", format!("{} in the last minute", bytes(a.amount)))
+        }
+        (AlertKind::Growth, true) => (
+            "El almacenamiento crece muy rápido",
+            format!("{} en el último minuto", bytes(a.amount)),
+        ),
+        (AlertKind::Deletions, false) => {
+            ("Many files were deleted", format!("{} in a few seconds", count(a.amount)))
+        }
+        (AlertKind::Deletions, true) => {
+            ("Se han borrado muchos archivos", format!("{} en unos segundos", count(a.amount)))
+        }
+    };
+    (
+        title.into(),
+        format!("{text}, {} {place}", if spanish { "sobre todo en" } else { "mostly in" }),
+    )
+}
+
 impl Service {
     pub fn new(store: Store) -> Self {
+        // Sessions live next to the history they belong with.
+        let data = store.path().parent().unwrap_or(Path::new(".")).to_owned();
         Self {
+            watch: Watch::default(),
+            ghost: Ghost::new(Traces::open(&data, home_dir())),
+            notifier: Arc::default(),
             store: Arc::new(store),
             job: Arc::default(),
             diff: Mutex::default(),
@@ -186,6 +241,32 @@ impl Service {
 
     pub fn settings(&self) -> Settings {
         self.store.setting("app")
+    }
+
+    pub fn set_notifier(&self, f: impl Fn(String, String) + Send + Sync + 'static) {
+        let _ = self.notifier.set(Box::new(f));
+    }
+
+    /// Follows the location chosen in the settings, or stops following.
+    pub fn sync_watch(&self, retry: bool) {
+        let s = self.settings();
+        let want = s
+            .watch
+            .and_then(|id| self.store.location(id).ok())
+            .filter(|l| !l.demo)
+            .map(|l| Want::new(l, s.alerts));
+        let (notifier, store) = (self.notifier.clone(), self.store.clone());
+        self.watch.follow(
+            want,
+            retry,
+            Arc::new(move |w, a| {
+                let s: Settings = store.setting("app");
+                if let Some(n) = notifier.get().filter(|_| s.notify) {
+                    let (title, text) = describe(w, a, &s.language);
+                    n(title, text);
+                }
+            }),
+        );
     }
 
     pub fn call(&self, name: &str, v: Value) -> Result<Value> {
@@ -206,6 +287,12 @@ impl Service {
                     return Err(Error::Invalid("a capture is running for this location".into()));
                 }
                 self.store.remove_location(id)?;
+                let mut s = self.settings();
+                if s.watch == Some(id) {
+                    s.watch = None;
+                    self.store.set_setting("app", &s)?;
+                    self.sync_watch(false);
+                }
                 Ok(Value::Null)
             }
             "set_excludes" => {
@@ -213,6 +300,7 @@ impl Service {
                 let mut options = self.store.location(a.location)?.options;
                 options.excludes = a.excludes;
                 self.store.set_location_options(a.location, &options)?;
+                self.sync_watch(true);
                 Ok(Value::Null)
             }
             "install_demo" => out(demo::install(&self.store)?),
@@ -261,8 +349,20 @@ impl Service {
                 self.store.set_setting("app", &s)?;
                 // The CLI reads the same policy.
                 self.store.set_setting("retention", &s.retention)?;
+                self.sync_watch(true);
                 Ok(Value::Null)
             }
+            "watch_state" => Ok(self.watch.state()),
+            "trace_status" => Ok(self.ghost.status()),
+            "trace_start" => self.ghost.start(args(v)?).map(|()| Value::Null),
+            "trace_finish" => self.ghost.finish().map(|()| Value::Null),
+            "trace_cancel" => self.ghost.cancel().map(|()| Value::Null),
+            "trace_resume" => self.ghost.resume(args::<ById>(v)?.id).map(|()| Value::Null),
+            "traces" => out(self.ghost.list()),
+            "trace" => out(self.ghost.traces().report(args::<ById>(v)?.id)?),
+            "trace_residue" => out(self.ghost.traces().residue(args::<ById>(v)?.id)?),
+            "trace_delete" => self.ghost.traces().delete(args::<ById>(v)?.id).map(|()| Value::Null),
+            "trace_report" => self.ghost.write(args(v)?).map(|()| Value::Null),
             _ => Err(Error::Invalid(format!("unknown operation {name}"))),
         }
     }
@@ -343,6 +443,7 @@ impl Service {
 
     /// Starts an automatic capture if one is due. Called periodically.
     pub fn tick(&self) {
+        self.sync_watch(false);
         let every = self.settings().capture_every_hours as i64 * 3600;
         if every == 0 || self.busy().is_some() {
             return;
@@ -529,6 +630,70 @@ mod tests {
         s.call("report", r).unwrap();
         assert!(std::fs::read_to_string(file).unwrap().contains("logs/a.log"));
         assert!(s.call("nonsense", Value::Null).is_err());
+    }
+
+    fn until(what: &str, mut ok: impl FnMut() -> bool) {
+        for _ in 0..500 {
+            if ok() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("timed out: {what}");
+    }
+
+    #[test]
+    fn follows_the_chosen_location_and_notifies() {
+        let d = tempfile::tempdir().unwrap();
+        let disk = d.path().join("disk");
+        std::fs::create_dir_all(&disk).unwrap();
+        let s = Service::new(Store::open(&d.path().join("data/history.db")).unwrap());
+        let (tx, rx) = std::sync::mpsc::channel();
+        s.set_notifier(move |t, b| tx.send((t, b)).unwrap());
+        let loc = s.call("add_location", json!({"path": disk})).unwrap()["id"].as_i64().unwrap();
+        assert!(s.call("watch_state", Value::Null).unwrap()["location"].is_null());
+        let mut settings = s.settings();
+        settings.language = "en".into();
+        settings.watch = Some(loc);
+        settings.alerts.growth_per_minute = 1 << 20;
+        s.call("save_settings", out(&settings).unwrap()).unwrap();
+        let state = || s.call("watch_state", Value::Null).unwrap();
+        until("start", || !state()["state"].is_null());
+        std::fs::write(disk.join("big.iso"), vec![1; 3_000_000]).unwrap();
+        until("event", || state()["state"]["created"] == 1);
+        let (title, body) = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!(title.contains("filling up") && body.contains("disk"), "{title} {body}");
+        // Forgetting the location also stops following it.
+        s.call("remove_location", json!({"id": loc})).unwrap();
+        until("stop", || state()["state"].is_null());
+        assert_eq!(s.settings().watch, None);
+    }
+
+    #[test]
+    fn records_a_trace_session() {
+        let d = tempfile::tempdir().unwrap();
+        let disk = d.path().join("disk");
+        std::fs::create_dir_all(&disk).unwrap();
+        let s = Service::new(Store::open(&d.path().join("data/history.db")).unwrap());
+        let status = || s.call("trace_status", Value::Null).unwrap();
+        assert!(s.call("trace_finish", Value::Null).is_err());
+        s.call("trace_start", json!({"name": "Tool", "roots": [disk]})).unwrap();
+        until("recording", || status()["stage"] == "recording");
+        assert_eq!(s.call("traces", Value::Null).unwrap(), json!([]));
+        assert!(s.call("trace_start", json!({})).is_err());
+        std::fs::write(disk.join("tool.bin"), vec![1; 5000]).unwrap();
+        s.call("trace_finish", Value::Null).unwrap();
+        until("report", || status()["finished"] == 1);
+        let r = s.call("trace", json!({"id": 1})).unwrap();
+        assert_eq!(r["totals"]["created"], 1);
+        assert_eq!(s.call("trace_residue", json!({"id": 1})).unwrap()["files"], 1);
+
+        s.call("trace_start", json!({"roots": [disk]})).unwrap();
+        until("recording", || status()["stage"] == "recording");
+        s.call("trace_cancel", Value::Null).unwrap();
+        assert_eq!(s.call("traces", Value::Null).unwrap().as_array().unwrap().len(), 1);
+        s.call("trace_delete", json!({"id": 1})).unwrap();
+        assert!(s.call("trace", json!({"id": 1})).is_err());
     }
 
     #[test]

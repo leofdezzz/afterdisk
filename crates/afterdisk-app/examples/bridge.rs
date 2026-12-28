@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 fn main() {
     let service = Arc::new(Service::new(Store::open_default().expect("open history")));
+    service.set_notifier(|title, text| println!("notification: {title}: {text}"));
+    service.sync_watch(false);
     let listener = TcpListener::bind("127.0.0.1:4877").expect("port 4877");
     println!("bridge ready");
     for stream in listener.incoming().flatten() {

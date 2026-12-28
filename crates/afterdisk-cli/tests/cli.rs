@@ -54,3 +54,49 @@ fn capture_change_capture_compare_report() {
     assert!(run(&data, &["log"]).1.contains("#2"));
     assert!(!run(&data, &["diff"]).0);
 }
+
+#[test]
+#[cfg(unix)]
+fn traces_a_command_and_finds_what_an_uninstaller_forgot() {
+    let d = tempfile::tempdir().unwrap();
+    let (data, disk) = (d.path().join("data"), d.path().join("disk"));
+    fs::create_dir_all(&data).unwrap();
+    fs::create_dir_all(&disk).unwrap();
+    let p = disk.to_str().unwrap();
+    let script = format!("mkdir -p {p}/agent/bin && head -c 200000 /dev/zero > {p}/agent/bin/run");
+    let (ok, text) =
+        run(&data, &["trace", "run", "--name", "Agent", "--root", p, "--", "sh", "-c", &script]);
+    assert!(ok && text.contains("agent/") && text.contains("1 files created"), "{text}");
+    assert!(run(&data, &["trace", "list"]).1.contains("Agent"));
+    assert!(run(&data, &["trace", "residue"]).1.contains("still there"));
+    fs::remove_dir_all(disk.join("agent")).unwrap();
+    assert!(run(&data, &["trace", "residue"]).1.contains("Nothing is left"));
+    let (ok, html) = run(&data, &["trace", "report", "--anonymize"]);
+    assert!(ok && html.contains("<!doctype html>") && !html.contains("gent"));
+
+    // A program that cannot start leaves no session behind.
+    assert!(!run(&data, &["trace", "run", "--root", p, "--", "/does/not/exist"]).0);
+    assert!(run(&data, &["trace", "start", "x", "--no-wait", "--root", p]).0);
+    fs::write(disk.join("new"), "x").unwrap();
+    let (ok, text) = run(&data, &["trace", "stop"]);
+    assert!(ok && text.contains("/new"), "{text}");
+    assert!(run(&data, &["trace", "delete", "1"]).0);
+    assert!(!run(&data, &["trace", "show", "1"]).0);
+}
+
+#[test]
+fn watch_prints_events_as_json_lines() {
+    let d = tempfile::tempdir().unwrap();
+    let disk = d.path().join("disk");
+    fs::create_dir(&disk).unwrap();
+    let target = disk.clone();
+    let writer = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        fs::write(target.join("seen.txt"), "x").unwrap();
+    });
+    let (ok, text) = run(d.path(), &["--json", "watch", disk.to_str().unwrap(), "--seconds", "3"]);
+    writer.join().unwrap();
+    assert!(ok);
+    let v: serde_json::Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+    assert_eq!((v["kind"].as_str(), v["path"].as_str()), (Some("created"), Some("seen.txt")));
+}

@@ -1,3 +1,5 @@
+mod live;
+
 use afterdisk_core::capture::{capture, rules_for};
 use afterdisk_core::diff::{ChangeKind, diff, hotspots};
 use afterdisk_core::insights::{self, explain};
@@ -111,6 +113,21 @@ enum Command {
         #[command(flatten)]
         at: At,
     },
+    /// Follow changes to a folder as they happen
+    Watch {
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        #[arg(long)]
+        exclude: Vec<String>,
+        /// Stop after this many seconds [default: until interrupted]
+        #[arg(long)]
+        seconds: Option<u64>,
+    },
+    /// Record what an installation changes (GhostTrace)
+    Trace {
+        #[command(subcommand)]
+        command: live::TraceCommand,
+    },
     /// List locations with history
     Locations,
     /// Delete captures from history (never files)
@@ -131,6 +148,16 @@ enum Format {
     Html,
     Markdown,
     Json,
+}
+
+impl From<Format> for report::Format {
+    fn from(f: Format) -> Self {
+        match f {
+            Format::Html => Self::Html,
+            Format::Markdown => Self::Markdown,
+            Format::Json => Self::Json,
+        }
+    }
 }
 
 struct Style {
@@ -319,9 +346,21 @@ fn run(cli: Cli) -> Result<()> {
         return Ok(());
     }
 
+    if let Command::Watch { path, exclude, seconds } = &cli.command {
+        drop(o);
+        return live::watch(&st, path, exclude, *seconds, cli.json);
+    }
+    if let Command::Trace { command } = cli.command {
+        drop(o);
+        return live::trace(&st, command, cli.json);
+    }
+
     let store = Store::open_default()?;
     match cli.command {
-        Command::Scan { .. } | Command::Rules { .. } => unreachable!(),
+        Command::Scan { .. }
+        | Command::Rules { .. }
+        | Command::Watch { .. }
+        | Command::Trace { .. } => unreachable!(),
         Command::Demo => {
             let loc = demo::install(&store)?;
             writeln!(o, "Sample history ready (synthetic data). Try:")?;
@@ -546,12 +585,7 @@ fn run(cli: Cli) -> Result<()> {
             let (a, b) = (pick(&snaps, &from)?, pick(&snaps, &to)?);
             let (rules, _) = rules_for(&loc);
             let e = explain(&*store.tree(a.id)?, &*store.tree(b.id)?, "", &rules);
-            let format = match format {
-                Format::Html => report::Format::Html,
-                Format::Markdown => report::Format::Markdown,
-                Format::Json => report::Format::Json,
-            };
-            let text = report::render(format, &loc, &a, &b, e, anonymize.then_some(&rules));
+            let text = report::render(format.into(), &loc, &a, &b, e, anonymize.then_some(&rules));
             match output {
                 Some(p) => {
                     std::fs::write(&p, text)?;
