@@ -3,7 +3,7 @@ use crate::known::{Item, Known, os_name};
 use crate::source::{Filter, Inbox, Source};
 use crate::writers::{self, Writer};
 use afterdisk_scan::{
-    Control, Excludes, ScanOptions, Tree, flags, is_mount_point, list, scan, stat,
+    Control, Excludes, ScanOptions, Tree, flags, is_mount_point, list, real_path, scan, stat,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -182,6 +182,7 @@ impl Monitor {
             options
                 .ignore
                 .iter()
+                .map(|p| real_path(p).unwrap_or_else(|_| p.clone()))
                 .filter_map(|p| p.strip_prefix(&root).ok().map(Into::into))
                 .collect(),
         );
@@ -303,6 +304,7 @@ struct Found {
     from: Option<PathBuf>,
     dir: bool,
     ino: u64,
+    mtime: i64,
     files: u64,
     before: u64,
     after: u64,
@@ -400,6 +402,7 @@ impl Worker {
                             from: None,
                             dir: false,
                             ino: e.ino,
+                            mtime: e.mtime,
                             files: 1,
                             before: o.bytes(),
                             after: item.bytes(),
@@ -435,6 +438,7 @@ impl Worker {
             from: None,
             dir: old.dir,
             ino: old.ino,
+            mtime: old.mtime,
             files,
             before,
             after: 0,
@@ -469,6 +473,7 @@ impl Worker {
             from: None,
             dir: new.dir,
             ino: new.ino,
+            mtime: new.mtime,
             files,
             before: 0,
             after,
@@ -502,6 +507,7 @@ impl Worker {
                     from: None,
                     dir: n.is_dir(),
                     ino: n.ino,
+                    mtime: n.mtime,
                     files: n.files as u64,
                     before,
                     after: bytes,
@@ -721,7 +727,16 @@ fn folder_of(e: &LiveEvent) -> &str {
     if e.folded { &e.path } else { e.path.rsplit_once('/').map_or("", |p| p.0) }
 }
 
-/// The same file id gone from one place and present in another is a rename.
+fn same_item(old: &Found, new: &Found) -> bool {
+    let same_time = old.mtime == new.mtime;
+    old.files == new.files
+        && old.before == new.after
+        // The time known for a folder may be out of date; its contents tell instead.
+        && (same_time || (new.dir && new.files > 0))
+}
+
+/// The same file id gone from one place and present in another is a rename, if the
+/// contents agree too: ext4 gives the id of a deleted file to the next one created.
 fn pair_renames(found: Vec<Found>) -> Vec<Found> {
     let mut gone: HashMap<(u64, bool), usize> = HashMap::new();
     for (i, f) in found.iter().enumerate() {
@@ -737,7 +752,7 @@ fn pair_renames(found: Vec<Found>) -> Vec<Found> {
         }
         if let Some(&g) = gone.get(&(f.ino, f.dir))
             && found[g].path != f.path
-            && found[g].files == f.files
+            && same_item(&found[g], f)
             && !drop.contains(&g)
         {
             drop.insert(g);
@@ -764,6 +779,32 @@ fn pair_renames(found: Vec<Found>) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn found(kind: EventKind, path: &str, mtime: i64, bytes: u64) -> Found {
+        let gone = kind == EventKind::Removed;
+        let (before, after) = if gone { (bytes, 0) } else { (0, bytes) };
+        Found {
+            kind,
+            path: path.into(),
+            from: None,
+            dir: false,
+            ino: 7,
+            mtime,
+            files: 1,
+            before,
+            after,
+        }
+    }
+
+    #[test]
+    fn a_reused_file_id_is_not_a_rename() {
+        use EventKind::{Created, Removed, Renamed};
+        let kinds = |a, b| pair_renames(vec![a, b]).iter().map(|f| f.kind).collect::<Vec<_>>();
+        let old = || found(Removed, "setup.part", 10, 4096);
+        assert_eq!(kinds(old(), found(Created, "audio.so", 11, 4096)), [Removed, Created]);
+        assert_eq!(kinds(old(), found(Created, "audio.so", 10, 8192)), [Removed, Created]);
+        assert_eq!(kinds(old(), found(Created, "setup.bin", 10, 4096)), [Renamed]);
+    }
 
     #[test]
     fn lost_notifications_are_recovered_by_a_rescan() {

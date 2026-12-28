@@ -1,4 +1,4 @@
-use afterdisk_scan::{Control, ScanOptions, Tree, flags, scan};
+use afterdisk_scan::{Control, ScanOptions, flags, scan};
 use std::{fs, path::Path, sync::Arc};
 
 fn run(p: &Path, o: ScanOptions) -> afterdisk_scan::ScanOutcome {
@@ -65,7 +65,7 @@ fn a_file_is_not_a_root() {
 #[cfg(unix)]
 mod unix {
     use super::*;
-    use std::os::unix::{ffi::OsStrExt, fs::PermissionsExt, fs::symlink};
+    use std::os::unix::fs::{PermissionsExt, symlink};
 
     #[test]
     fn symlinks_are_not_followed() {
@@ -106,10 +106,11 @@ mod unix {
     #[test]
     #[cfg(target_os = "linux")]
     fn invalid_utf8_names_survive() {
+        use std::os::unix::ffi::OsStrExt;
         let d = tempfile::tempdir().unwrap();
         let raw = b"caf\xe9";
         fs::write(d.path().join(std::ffi::OsStr::from_bytes(raw)), "x").unwrap();
         let t = run(d.path(), ScanOptions::default()).tree;
-        assert!(t.child(Tree::ROOT, raw).is_some());
+        assert!(t.child(afterdisk_scan::Tree::ROOT, raw).is_some());
     }
 }

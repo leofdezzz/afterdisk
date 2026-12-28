@@ -1,5 +1,5 @@
 use crate::analyse::{self, Evidence, Residue, TraceReport};
-use afterdisk_core::scan::{Control, Progress, ScanOptions, Tree, scan};
+use afterdisk_core::scan::{Control, Progress, ScanOptions, Tree, real_path, scan};
 use afterdisk_core::store::{data_dir, home_dir, now};
 use afterdisk_core::{Error, Result, codec};
 use afterdisk_probe::{State, probe};
@@ -119,7 +119,7 @@ impl Traces {
     }
 
     pub fn open(data: &Path, home: Option<PathBuf>) -> Self {
-        let real = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
+        let real = |p: &Path| real_path(p).unwrap_or_else(|_| p.to_owned());
         Self { dir: data.join("traces"), own: real(data), home: home.map(|h| real(&h)) }
     }
 
@@ -212,7 +212,7 @@ impl Traces {
         };
         let mut done: Vec<(PathBuf, Arc<Tree>)> = Vec::new();
         for r in roots {
-            let r = fs::canonicalize(&r)?;
+            let r = real_path(&r)?;
             let covered = done.iter().any(|(root, tree)| {
                 r.strip_prefix(root).is_ok_and(|rel| {
                     let rel = rel.to_string_lossy().replace('\\', "/");

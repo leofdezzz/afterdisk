@@ -210,7 +210,7 @@ pub fn scan(
 ) -> Result<ScanOutcome, ScanError> {
     let root_err = |source| ScanError::Root { path: root.to_path_buf(), source };
     let root = std::path::absolute(root).map_err(root_err)?;
-    let root = plain_canonical(&root).map_err(root_err)?;
+    let root = real_path(&root).map_err(root_err)?;
     let md = std::fs::metadata(&root).map_err(root_err)?;
     if !md.is_dir() {
         return Err(ScanError::NotADirectory(root));
@@ -270,7 +270,7 @@ pub fn scan(
 }
 
 /// Canonicalizes without the `\\?\` prefix Windows adds.
-fn plain_canonical(p: &Path) -> io::Result<PathBuf> {
+pub fn real_path(p: &Path) -> io::Result<PathBuf> {
     let c = std::fs::canonicalize(p)?;
     #[cfg(windows)]
     if let Some(s) = c.to_str().and_then(|s| s.strip_prefix(r"\\?\"))
