@@ -8,7 +8,9 @@ Done and tested on Linux: scanning, history, comparison, map, insights, reports,
 
 Before the release:
 
-- [ ] Run the full test suite on Windows and macOS (CI is configured, not yet run)
+- [x] Run the engine's test suite on Windows
+- [ ] Complete a passing run on macOS
+- [ ] Open the desktop app on Windows and macOS
 - [ ] Try the Windows build by hand: long paths, OneDrive placeholders, junctions
 - [ ] Check playback speed in WebKitGTK and WebView2; 60 FPS is measured in Chrome only
 - [ ] Test installers on clean machines
@@ -26,7 +28,8 @@ Before the release:
 Done and tested on Linux: following a folder live, recovery from lost notifications,
 alerts, and trace sessions with report and leftovers check, in the CLI and the app.
 
-- [ ] Run both on Windows and macOS. The registry reader has only been type-checked
+- [ ] Use both by hand on Windows and macOS; automated tests pass on Windows, including one
+      against the real registry
 - [ ] Verified attribution. Today a process is named when it is *seen* holding a file open,
       which misses quick writes and other users' processes. Proof needs fanotify or ETW,
       with elevation, as an explicit option

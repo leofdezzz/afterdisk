@@ -13,8 +13,9 @@ drag the timeline and watch your disk change shape.
 Solid colour is space added since the moment you compare with. Hatching is space
 freed. The coloured area *is* the bytes, so there is nothing to decode.
 
-> **Status: 0.1, not released yet.** Built and tested on Linux. The scanner, live
-> monitor and system probe type-check for Windows and macOS, but nothing has been run there yet. See the [roadmap](ROADMAP.md).
+> **Status: 0.1, not released yet.** Built and used on Linux. On Windows the engine and the
+> command line pass their automated tests, but the desktop app has not been opened there yet.
+> macOS is not verified. See the [roadmap](ROADMAP.md).
 
 ## What it answers
 
