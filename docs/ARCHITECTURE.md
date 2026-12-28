@@ -103,7 +103,7 @@ The bridge is an example target and is never part of a release.
 | Decision | Why |
 |---|---|
 | Rust, Tauri 2, React, SQLite, as proposed | No reason found to deviate. Tauri 3 was still in alpha |
-| Canvas 2D instead of WebGL | About 1,000 tiles hold 60 FPS in Chrome; far less code |
+| Canvas 2D instead of WebGL | 700 items hold 60 FPS in Chrome; far less code |
 | No chart library | Two bespoke graphics; a library would be larger than both |
 | MPL-2.0 | Changes to our files stay open, while extensions and stores remain possible. Compatible with all dependencies' permissive licences |
 | Full scans, no partial updates | Directory times cannot reveal files that grew in place |
